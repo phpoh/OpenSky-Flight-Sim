@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 — Dynamic Sunset/Dusk Atmosphere & Living Airport Polish (2026-12-22)
+
+- **Real-Time Time-of-Day Lighting (`N` key & Overhead Cockpit Switch)**: Cycle seamlessly between **Daylight**, **Golden Hour Sunset**, and **Blue-Hour Dusk** with synchronized directional sun angle, Mie forward-scattering horizon glow, sunlit 3D cloud crown/base shading, and ocean sky reflections.
+- **Living Hong Kong Scenery**: Animated container ships cruising along the Pearl River Estuary shipping lanes, rotating ATC surveillance radar dish on the control tower, and blinking red aviation obstruction beacons on the cable-stayed bridge towers and ATC tower.
+- **Landing Gear Hydraulic Audio**: Added dedicated hydraulic transit audio cue when raising/lowering landing gear (`G` key or clickable cockpit Gear Lever).
+
 ## v1.0.0 — Flagship Open-Source Release (2026-12-22)
 
 ### Scenery & Atmosphere

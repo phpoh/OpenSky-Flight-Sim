@@ -130,6 +130,7 @@ var cockpit_ctrls: Array = []    # [{id, label, pos, radius, led_mat, mesh, mode
 var _click_snd: AudioStreamPlayer
 var _lever_snd: AudioStreamPlayer
 var _ap_snd: AudioStreamPlayer
+var _gear_snd: AudioStreamPlayer
 var screens: Array = []
 var screen_vps: Array[SubViewport] = []
 var cockpit_root: Node3D
@@ -1428,10 +1429,16 @@ func _build_cockpit() -> void:
 	_build_cockpit_buttons(cockpit)
 
 func _build_cockpit_sfx() -> void:
-	for pair in [["click", "res://assets/audio/switch_click.wav", -6.0], ["lever", "res://assets/audio/lever_clunk.wav", -4.0], ["ap", "res://assets/audio/ap_click.wav", -8.0]]:
+	for pair in [
+		["click", "res://assets/audio/switch_click.wav", -6.0, 1.0],
+		["lever", "res://assets/audio/lever_clunk.wav", -4.0, 1.0],
+		["ap",    "res://assets/audio/ap_click.wav",     -8.0, 1.0],
+		["gear",  "res://assets/audio/flaps_motor.wav",  -8.0, 0.72],
+	]:
 		var ap := AudioStreamPlayer.new()
 		ap.bus = "Master"
 		ap.volume_db = float(pair[2])
+		ap.pitch_scale = float(pair[3])
 		if ResourceLoader.exists(pair[1]):
 			var res := ResourceLoader.load(pair[1])
 			if res is AudioStreamWAV:
@@ -1443,8 +1450,10 @@ func _build_cockpit_sfx() -> void:
 			_click_snd = ap
 		elif pair[0] == "lever":
 			_lever_snd = ap
-		else:
+		elif pair[0] == "ap":
 			_ap_snd = ap
+		else:
+			_gear_snd = ap
 
 func _build_cockpit_buttons(cockpit: Node3D) -> void:
 	cockpit_ctrls.clear()
@@ -1465,6 +1474,7 @@ func _build_cockpit_buttons(cockpit: Node3D) -> void:
 		["reverser",   "REV 发动机反推",       Vector3( 0.046, 0.188, -1.320), 0.065, Vector3(0.028, 0.005, 0.005), "lever"],
 		["ldg_lights", "LDG LTS 着陆大灯",     Vector3( 0.063, 1.023, -1.608), 0.055, Vector3(0.020, 0.005, 0.005), "oh"],
 		["strobe_lts", "STROBE 航行/频闪灯",   Vector3( 0.029, 1.057, -1.558), 0.055, Vector3(0.020, 0.005, 0.005), "oh"],
+		["time_mode",  "TIME 时段 (晴空/日落/暮色)", Vector3(-0.080, 1.040, -1.585), 0.055, Vector3(0.022, 0.005, 0.005), "oh"],
 		["mstr_warn",  "MASTER WARN 告警复位", Vector3(-0.478, 0.602, -1.772), 0.042, Vector3(0.024, 0.010, 0.004), "warn"],
 	]
 	for sp in specs:
@@ -1580,6 +1590,8 @@ func _activate_cockpit_control(cid: String) -> void:
 		"gear_lever":
 			if not on_ground or not gear_down:
 				gear_down = not gear_down
+				if is_instance_valid(_gear_snd) and _gear_snd.stream != null:
+					_gear_snd.play()
 		"autobrake":
 			brakes = not brakes
 		"flap_lever":
@@ -1598,6 +1610,9 @@ func _activate_cockpit_control(cid: String) -> void:
 				landing_spot.visible = ldg_lights_on
 		"strobe_lts":
 			strobe_lights_on = not strobe_lights_on
+		"time_mode":
+			if world != null:
+				world.set_time_mode(world.time_mode + 1)
 		"mstr_warn":
 			muted = not muted
 	var snd := _lever_snd if is_lever else _click_snd
@@ -1621,6 +1636,7 @@ func _control_state_text(cid: String) -> String:
 		"reverser":   return "REV" if reverser else "OFF"
 		"ldg_lights": return "ON" if ldg_lights_on else "OFF"
 		"strobe_lts": return "ON" if strobe_lights_on else "OFF"
+		"time_mode":  return FlightWorld.TIME_MODE_NAMES[world.time_mode] if world != null else "午后晴空"
 		"mstr_warn":  return "静音" if muted else "正常"
 	return ""
 
@@ -1638,6 +1654,7 @@ func _control_is_active(cid: String) -> bool:
 		"reverser":   return reverser
 		"ldg_lights": return ldg_lights_on
 		"strobe_lts": return strobe_lights_on
+		"time_mode":  return world != null and world.time_mode > 0
 		"mstr_warn":  return absf(aoa) > 0.26 and not on_ground
 	return false
 
@@ -1785,6 +1802,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_G:
 			if not crashed and (not on_ground or not gear_down):
 				gear_down = not gear_down
+				if is_instance_valid(_gear_snd) and _gear_snd.stream != null:
+					_gear_snd.play()
 		KEY_F:
 			flaps_idx = (flaps_idx + 1) % FLAP_DEGS.size()
 			flaps_deg = FLAP_DEGS[flaps_idx]
@@ -1807,6 +1826,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_Z:
 			if running and not crashed:
 				speedbrake = not speedbrake
+		KEY_N:
+			if world != null:
+				world.set_time_mode(world.time_mode + 1)
+				if is_instance_valid(_click_snd) and _click_snd.stream != null:
+					_click_snd.play()
 		KEY_ESCAPE:
 			mouse_freed = true
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

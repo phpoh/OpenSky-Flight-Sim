@@ -217,7 +217,7 @@ func _ready() -> void:
 		"↑↓ 拉杆/推杆(松手自动配平保持平飞/爬升) · ←→ 滚转 · Q/E 方向舵\n" +
 		"W 加油门 / S 减油门(点按 ±9%，长按连续) · Shift 快推 · 空格/B 刹车\n" +
 		"T 一键起飞(再按取消) · F 襟翼 · G 起落架 · Z 减速板 · X 反推(地面)\n" +
-		"0/1-6/C 视角 · V 鼠标 · R 重置 · P 暂停 · M 静音 · H 隐藏提示",
+		"N 切换日落/暮色 · 0/1-6/C 视角 · V 鼠标 · R 重置 · P 暂停 · M 静音 · H 隐藏提示",
 		12, Color(0.62, 0.72, 0.80), hp)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ui.cam = _label("视角：追尾", 12, Color(0.55, 0.64, 0.72), root)
@@ -381,7 +381,10 @@ func _process(delta: float) -> void:
 		ui.n2.add_theme_color_override("font_color", Color(1, 0.42, 0.36) if egtv > 950.0 else Color(0.62, 0.72, 0.80))
 		var wdir := fposmod(350.0 + 3.0 * sin(t * 0.13), 360.0)
 		var wspd := _pv("wind_kn", 7.0)
-		ui.wind.text = "WIND %03d° / %.0f KT" % [roundi(wdir), wspd]
+		var tname := ""
+		if plane != null and plane.world != null:
+			tname = "  ·  " + FlightWorld.TIME_MODE_NAMES[plane.world.time_mode]
+		ui.wind.text = "WIND %03d° / %.0f KT%s" % [roundi(wdir), wspd, tname]
 		var gear_s := "DOWN" if _pb("gear_down", true) else "UP"
 		var ap := _pb("autopilot")
 		var ap_s := "  ·  自动起飞" if ap else ""

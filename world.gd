@@ -28,6 +28,19 @@ var papi_north_mats: Array[StandardMaterial3D] = []  # 18 号跑道（向 +Z 进
 var windsock_pivot: Node3D
 var windsock_cones: Array[MeshInstance3D] = []
 var cloud_root: Node3D
+var env_res: Environment
+var sun_light: DirectionalLight3D
+var fill_light: DirectionalLight3D
+var bounce_light: DirectionalLight3D
+var terrain_smat: ShaderMaterial
+var water_smat: ShaderMaterial
+var cloud_smat: ShaderMaterial
+var radar_bar: Node3D
+var ships_moving: Array = []   # [{node, dir, speed, origin}]
+var bridge_beacons: Array[StandardMaterial3D] = []
+var time_mode := 0             # 0=午后晴空, 1=黄金日落, 2=暮色微光
+const TIME_MODE_NAMES := ["午后晴空", "黄金日落", "暮色微光"]
+var _world_t := 0.0
 
 # 高度场噪声：大尺度大陆 + 山脊 + 河谷 + 中/detail/微小细节
 var mountain := FastNoiseLite.new()
@@ -295,9 +308,11 @@ func _build_sky() -> void:
 
 	var we := WorldEnvironment.new()
 	we.environment = env
+	env_res = env
 	add_child(we)
 
 	var sun := DirectionalLight3D.new()
+	sun_light = sun
 	# 太阳放在追尾机位右后上方：机身侧面/尾翼受光、机腹有地面反光，
 	# 阴影投向前左方，不再让默认视角永远对着背光面。
 	sun.rotation_degrees = Vector3(-46, 62, 0)
@@ -316,6 +331,7 @@ func _build_sky() -> void:
 
 	# 天空补光：无阴影的冷色副光，照亮背阳建筑立面与机翼阴暗面（杜绝死黑立面）
 	var fill := DirectionalLight3D.new()
+	fill_light = fill
 	fill.rotation_degrees = Vector3(-32, 235, 0)
 	fill.light_energy = 0.44
 	fill.light_color = Color(0.76, 0.85, 1.0)
@@ -326,6 +342,7 @@ func _build_sky() -> void:
 	# 地面反光（bounce light）：太阳光照到跑道/草地后从下方反射上来的暖灰光。
 	# 没有它，机腹、机翼下表面和背光面会黑成剪影（旧版"机腹全黑"的根因）。
 	var bounce := DirectionalLight3D.new()
+	bounce_light = bounce
 	bounce.rotation_degrees = Vector3(118, 20, 0)
 	bounce.light_energy = 0.34
 	bounce.light_color = Color(0.86, 0.82, 0.74)
@@ -367,6 +384,7 @@ func _build_terrain() -> void:
 		sm.set_shader_parameter("detail_albedo", grass_albedo)
 		sm.set_shader_parameter("detail_normal", grass_normal)
 		sm.set_shader_parameter("terrain_size", TERRAIN_SIZE)
+		terrain_smat = sm
 		mat = sm
 	else:
 		var std := StandardMaterial3D.new()
@@ -450,6 +468,7 @@ func _build_terrain() -> void:
 		if water_mask_tex != null:
 			wmat.set_shader_parameter("water_mask_tex", water_mask_tex)
 		wmat.set_shader_parameter("terrain_size", TERRAIN_SIZE)
+		water_smat = wmat
 		water.material_override = wmat
 	else:
 		water.material_override = _mat(Color(0.02, 0.08, 0.16), 0.10, 0.18)
@@ -822,7 +841,14 @@ func _build_airport() -> void:
 	radome.position = Vector3(415, AIRPORT_Y + 77.2, 380)
 	radome.material_override = roof_white
 	add_child(radome)
-	_box(Vector3(0.5, 8.0, 0.5), Vector3(421, AIRPORT_Y + 78.0, 380), _emissive(Color(1.0, 0.2, 0.12), 2.5))
+	var tower_beacon := _emissive(Color(1.0, 0.2, 0.12), 2.8)
+	bridge_beacons.append(tower_beacon)
+	_box(Vector3(0.5, 8.0, 0.5), Vector3(421, AIRPORT_Y + 78.0, 380), tower_beacon)
+	# 塔台顶部实时旋转机场监视雷达天线
+	radar_bar = Node3D.new()
+	radar_bar.position = Vector3(415, AIRPORT_Y + 81.2, 380)
+	add_child(radar_bar)
+	_pmesh(_unit_box(), Vector3.ZERO, metal, radar_bar, Vector3.ZERO, Vector3(6.2, 1.1, 0.65))
 	_build_airport_details()
 
 ## 机场陆侧细节：跑道灯 / 滑行道灯 / 动态 PAPI / 动态风向袋 / 廊桥 / 机库拱顶 / 停场客机
@@ -1723,7 +1749,8 @@ func _build_hongkong_landmarks() -> void:
 	var road_top := _mat(Color(0.24, 0.25, 0.27), 0.90)
 	var tower_mat := _mat(Color(0.86, 0.88, 0.90), 0.55, 0.15)
 	var cable_mat := _mat(Color(0.78, 0.82, 0.86), 0.45, 0.40)
-	var beacon_r := _emissive(Color(1.0, 0.16, 0.10), 3.0)
+	var beacon_r := _emissive(Color(1.0, 0.16, 0.10), 3.2)
+	bridge_beacons.append(beacon_r)
 	# 桥面箱梁 + 沥青行车道
 	_pmesh(BoxMesh.new(), Vector3(0, 0, 0), deck_mat, bnode, Vector3.ZERO, Vector3(26.0, 3.2, blen))
 	_pmesh(BoxMesh.new(), Vector3(0, 1.75, 0), road_top, bnode, Vector3.ZERO, Vector3(22.0, 0.4, blen))
@@ -1832,6 +1859,9 @@ func _build_hongkong_landmarks() -> void:
 		wq.size = Vector2(swid * 0.95, slen * 2.6)
 		var wi := _pmesh(wq, Vector3(0, 0.18, slen * 1.75), wake_mat, sroot)
 		wi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# 注册动态航行货轮（沿自身船首 -Z 方向以真实 12-16 节航速缓慢巡航）
+		var sdir := Vector3(-sin(syaw), 0.0, -cos(syaw))
+		ships_moving.append({"node": sroot, "dir": sdir, "speed": 6.5 + float(si % 3) * 1.4, "origin": Vector3(pos2.x, 0.0, pos2.y)})
 
 func _build_clouds() -> void:
 	# 阳光顶面/蓝灰云底立体着色 3D 分层积云：~210 个柔边公告板云团（一次 MultiMesh 合批，零投影）
@@ -1844,6 +1874,7 @@ func _build_clouds() -> void:
 		var csm := ShaderMaterial.new()
 		csm.shader = cshader
 		csm.set_shader_parameter("cloud_tex", tex)
+		cloud_smat = csm
 		mat = csm
 	else:
 		mat = _cloud_material(tex, 0.68)
@@ -1902,11 +1933,91 @@ func update_papi(plane_pos: Vector3) -> void:
 			m.albedo_color = col
 			m.emission = col
 
-## 实时更新风向袋朝向与飘扬幅度 + 云层缓慢随风漂移
+## 实时切换光照时段（0=午后晴空 / 1=黄金日落 / 2=暮色微光），全套大气/海面/积云/光照物理同步
+func set_time_mode(mode: int) -> void:
+	time_mode = posmod(mode, 3)
+	if sun_light == null or env_res == null:
+		return
+	var sun_rot := Vector3(-46, 62, 0)
+	var sun_col := Color(1.0, 0.95, 0.86)
+	var sun_e := 1.18
+	var fill_col := Color(0.76, 0.85, 1.0)
+	var fill_e := 0.44
+	var bounce_col := Color(0.86, 0.82, 0.74)
+	var bounce_e := 0.34
+	var amb_e := 1.05
+	var sky_e := 1.0
+	var haze_col := Color(0.54, 0.70, 0.88)
+	var sun_haze := Color(0.95, 0.88, 0.76)
+	var cloud_top := Color(1.0, 0.985, 0.955)
+	var cloud_bot := Color(0.64, 0.73, 0.84)
+	var water_sky := Color(0.42, 0.64, 0.88)
+	var fog_col := Color(0.60, 0.74, 0.90)
+	match time_mode:
+		1:  # 黄金日落 Golden Hour Sunset
+			sun_rot = Vector3(-12.5, 48.0, 0.0)
+			sun_col = Color(1.0, 0.68, 0.36)
+			sun_e = 1.48
+			fill_col = Color(0.72, 0.72, 0.82)
+			fill_e = 0.36
+			bounce_col = Color(0.92, 0.64, 0.42)
+			bounce_e = 0.30
+			amb_e = 0.74
+			sky_e = 0.76
+			haze_col = Color(0.54, 0.56, 0.70)
+			sun_haze = Color(1.0, 0.68, 0.38)
+			cloud_top = Color(1.0, 0.78, 0.56)
+			cloud_bot = Color(0.48, 0.48, 0.60)
+			water_sky = Color(0.56, 0.54, 0.68)
+			fog_col = Color(0.74, 0.60, 0.56)
+		2:  # 暮色微光 Blue-Hour Dusk
+			sun_rot = Vector3(-5.0, 38.0, 0.0)
+			sun_col = Color(0.96, 0.52, 0.34)
+			sun_e = 0.48
+			fill_col = Color(0.28, 0.42, 0.72)
+			fill_e = 0.28
+			bounce_col = Color(0.26, 0.30, 0.42)
+			bounce_e = 0.16
+			amb_e = 0.36
+			sky_e = 0.34
+			haze_col = Color(0.20, 0.28, 0.44)
+			sun_haze = Color(0.88, 0.48, 0.32)
+			cloud_top = Color(0.68, 0.52, 0.48)
+			cloud_bot = Color(0.22, 0.26, 0.38)
+			water_sky = Color(0.26, 0.34, 0.52)
+			fog_col = Color(0.24, 0.30, 0.44)
+	sun_light.rotation_degrees = sun_rot
+	sun_light.light_color = sun_col
+	sun_light.light_energy = sun_e
+	if fill_light != null:
+		fill_light.light_color = fill_col
+		fill_light.light_energy = fill_e
+	if bounce_light != null:
+		bounce_light.light_color = bounce_col
+		bounce_light.light_energy = bounce_e
+	env_res.ambient_light_energy = amb_e
+	env_res.background_energy_multiplier = sky_e
+	env_res.fog_light_color = fog_col
+	var sdir := sun_light.global_basis.z.normalized()
+	if terrain_smat != null:
+		terrain_smat.set_shader_parameter("sun_dir", sdir)
+		terrain_smat.set_shader_parameter("haze_color", haze_col)
+		terrain_smat.set_shader_parameter("sun_haze_color", sun_haze)
+	if water_smat != null:
+		water_smat.set_shader_parameter("sun_dir", sdir)
+		water_smat.set_shader_parameter("haze_color", haze_col)
+		water_smat.set_shader_parameter("sun_haze_color", sun_haze)
+		water_smat.set_shader_parameter("sky_reflect_color", water_sky)
+	if cloud_smat != null:
+		cloud_smat.set_shader_parameter("sun_top_color", cloud_top)
+		cloud_smat.set_shader_parameter("shade_bot_color", cloud_bot)
+		cloud_smat.set_shader_parameter("haze_color", haze_col)
+
+## 实时更新风向袋、云层漂移、ATC 旋转雷达、跨海大桥障碍闪灯与珠江口动态航行货轮
 func update_atmosphere(wind_world: Vector3, delta: float) -> void:
+	_world_t += delta
 	var wspd := Vector2(wind_world.x, wind_world.z).length()
 	if is_instance_valid(windsock_pivot) and wspd > 0.2:
-		# 风袋指向风吹去的方向（wind_world 方向）
 		var target_yaw := atan2(-wind_world.z, wind_world.x)
 		windsock_pivot.rotation.y = lerp_angle(windsock_pivot.rotation.y, target_yaw, clampf(delta * 2.5, 0.0, 1.0))
 		var droop := lerpf(0.55, 0.05, clampf(wspd / 12.0, 0.0, 1.0))
@@ -1917,3 +2028,17 @@ func update_atmosphere(wind_world: Vector3, delta: float) -> void:
 		cloud_root.position += Vector3(wind_world.x, 0.0, wind_world.z) * delta * 0.35
 		if cloud_root.position.length() > 4000.0:
 			cloud_root.position = Vector3.ZERO
+	if is_instance_valid(radar_bar):
+		radar_bar.rotation.y += delta * 1.15
+	# 桥塔与塔台红色航空障碍灯 1.8 s 慢闪
+	var b_e := 4.5 if sin(_world_t * 3.5) > 0.1 else 0.4
+	for bm in bridge_beacons:
+		bm.emission_energy_multiplier = b_e
+	# 珠江口集装箱货轮缓慢巡航（超出 1800 m 自动平滑回航道起点）
+	for sh in ships_moving:
+		var sn: Node3D = sh["node"]
+		if not is_instance_valid(sn):
+			continue
+		sn.position += (sh["dir"] as Vector3) * float(sh["speed"]) * delta
+		if sn.position.distance_to(sh["origin"] as Vector3) > 1800.0:
+			sn.position = sh["origin"] as Vector3

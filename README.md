@@ -58,8 +58,8 @@
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/03_plane_front.jpg" alt="Boeing 777-300ER Front Portrait" />
-      <p align="center"><b>波音 777-300ER 机身与 GE90 发动机</b>：真实翼型机翼、镀铬进气唇边、旋转 3D 螺旋风扇与高光泽 PBR 面板法线</p>
+      <img src="docs/screenshots/08_golden_sunset.jpg" alt="Golden Hour Sunset Over Hong Kong VHHH" />
+      <p align="center"><b>黄金日落模式（按 N 实时切换）</b>：低角度落日金光掠过 777 机身与海面、暖橙积云与港岛山脊暮霭</p>
     </td>
     <td width="50%">
       <img src="docs/screenshots/02_wing_detail.jpg" alt="Wing Flaps and 6-Wheel Bogie Detail" />
@@ -140,6 +140,7 @@ flowchart LR
 | **鼠标移动 / 滚轮** | 实时自由环视 / 缩放视角 |
 | **`C` / 右键 / `0` / `1-6`** | 切换视角（追尾、**3D 驾驶舱**、翼下特写、六向外部机位） |
 | **左键点击（座舱内）** | **直接点击 16 处 3D 座舱开关/手柄**（按 `V` 或 `ESC` 可自由移动鼠标光标） |
+| **`N`** | 实时切换光照时段（**午后晴空 / 黄金日落 / 暮色微光**，太阳/云顶/海面反光/大气散射全同步） |
 | **`H` / `R` / `P` / `M`** | 隐藏操作提示 / 重置飞行 / 暂停 / 静音 |
 
 ---

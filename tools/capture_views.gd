@@ -107,6 +107,29 @@ func _process(delta: float) -> bool:
 		main.plane.set_cam(1)
 	elif frame_n == 160:
 		_save_shot("07_cockpit_interactive")
+		# 8. 黄金日落巡航展示（验证 N 键实时日落大气、金色海面反光与暖色云顶）
+		main.world.set_time_mode(1)
+		main.plane.paused = true
+		main.plane.on_ground = false
+		main.plane.gear_down = false
+		main.plane.gear_anim = 0.0
+		main.plane.flaps_idx = 0
+		main.plane.flaps_deg = 0.0
+		main.plane.thr = 0.82
+		main.plane.eng_n1 = 0.82
+		main.plane.global_position = Vector3(-1600, 620, 800)
+		main.plane.global_basis = Basis(Vector3.UP, deg_to_rad(-38)) * Basis(Vector3.RIGHT, deg_to_rad(2)) * Basis(Vector3.FORWARD, deg_to_rad(-10))
+		main.plane.linear_velocity = -main.plane.global_basis.z * 136.0
+		main.plane.airspeed = 136.0
+		main.plane.flight_model.ias = 132.0
+		main.plane.flight_model.mach = 0.40
+		main.plane.set_cam(0)
+		main.plane.mouse_yaw = 0.48
+		main.plane.mouse_pitch = 0.14
+		main.plane.cam_zoom = 0.92
+		main.plane.cam_pos = main.plane.global_position + Vector3(-42, 16, 48)
+	elif frame_n == 184:
+		_save_shot("08_golden_sunset")
 		var avg := 0.0
 		for f in fps_samples:
 			avg += f
