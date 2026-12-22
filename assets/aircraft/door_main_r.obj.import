@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://yi702wgaoblo"
+path="res://.godot/imported/door_main_r.obj-906b22982fcfc93b8b41fe844246113f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/door_main_r.obj-906b22982fcfc93b8b41fe844246113f.mesh"]
+
+source_file="res://assets/aircraft/door_main_r.obj"
+dest_files=["res://.godot/imported/door_main_r.obj-906b22982fcfc93b8b41fe844246113f.mesh", "res://.godot/imported/door_main_r.obj-906b22982fcfc93b8b41fe844246113f.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

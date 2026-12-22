@@ -1,0 +1,422 @@
+extends CanvasLayer
+## HUD / 菜单
+## 读数与座舱 screens.gd 保持一致：IAS=kt / ALT=ft / VS=ft·min⁻¹ / HDG=°
+
+const AIRPORT_Y := 12.0
+const STALL_AOA := 0.26            # flight_model.ALPHA_STALL ≈ 15°，全襟翼约 17°
+const VIEW_NAMES := ["追尾", "座舱", "翼下", "外部·前", "外部·后", "外部·左", "外部·右", "外部·上", "外部·下"]
+
+var plane: FlightPlane
+var on_start: Callable
+var font: Font
+var ui := {}
+var menu: CenterContainer
+var tick := 0.0
+var help_visible := true
+var fps_tick := 0.0
+var msg_t := 0.0
+var _g_load := 1.0
+var _prev_lv := Vector3.ZERO
+var _lv_valid := false
+var _was_crashed := false
+
+# ---------- 容错读取 plane（物理重构后字段可能缺失） ----------
+func _pv(name: String, default: float = 0.0) -> float:
+	if plane == null:
+		return default
+	var v = plane.get(name)
+	if v is float or v is int:
+		return float(v)
+	return default
+
+func _pb(name: String, default: bool = false) -> bool:
+	if plane == null:
+		return default
+	var v = plane.get(name)
+	if v is bool:
+		return v
+	return default
+
+func _pv3(name: String) -> Vector3:
+	if plane == null:
+		return Vector3.ZERO
+	var v = plane.get(name)
+	if v is Vector3:
+		return v
+	return Vector3.ZERO
+
+func _basis() -> Basis:
+	if plane == null:
+		return Basis.IDENTITY
+	var b = plane.get("basis")
+	if b is Basis:
+		return b
+	var g = plane.get("global_basis")
+	if g is Basis:
+		return g
+	return Basis.IDENTITY
+
+func _vel() -> Vector3:
+	var v := _pv3("vel")
+	if v.length_squared() < 0.001:
+		v = _pv3("linear_velocity")
+	return v
+
+func _pos() -> Vector3:
+	var p := _pv3("global_position")
+	if p.length_squared() > 0.001:
+		return p
+	return _pv3("position")
+
+func _heading() -> float:
+	var fwd := -_basis().z
+	return fposmod(rad_to_deg(atan2(fwd.x, -fwd.z)), 360.0)
+
+func _n2_pct() -> float:
+	# plane.gd 真实 N2（_n2：慢车 60%、满油 100%），缺失时按油门近似
+	if plane != null:
+		var v = plane.get("_n2")
+		if v is float or v is int:
+			return clampf(float(v), 0.0, 100.0)
+	return 60.0 + 40.0 * clampf(_pv("eng_n1"), 0.0, 1.0)
+
+func _n1_disp() -> float:
+	# 真实 GE90 慢车 N1≈30%，仿真 eng_n1 是 0..1 推力指令
+	return 0.30 + 0.70 * clampf(_pv("eng_n1"), 0.0, 1.0)
+
+func _egt_c() -> float:
+	return 480.0 + 470.0 * clampf((_n2_pct() - 60.0) / 40.0, 0.0, 1.0)
+
+func _stall_aoa() -> float:
+	return STALL_AOA + clampf(_pv("flaps_deg") / 30.0, 0.0, 1.0) * 0.04
+
+# ---------- UI 构造 ----------
+func _label(text: String, size: int, color: Color, parent: Node) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+func _center_label(text: String, size: int, color: Color, parent: Node,
+		l: float, t: float, r: float, b: float) -> Label:
+	var lab := _label(text, size, color, parent)
+	lab.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_set_offsets(lab, l, t, r, b)
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return lab
+
+func _set_offsets(c: Control, l: float, t: float, r: float, b: float) -> void:
+	# 锚定控件必须显式给出四边偏移，否则会出现负宽/负高导致整块面板不可见
+	c.offset_left = l
+	c.offset_top = t
+	c.offset_right = r
+	c.offset_bottom = b
+
+func _panel(parent: Node) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.062, 0.102, 0.70)
+	sb.border_color = Color(0.45, 0.76, 0.98, 0.24)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(12)
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return p
+
+func _ready() -> void:
+	if ResourceLoader.exists("res://fonts/HiraginoSansGB.ttf"):
+		font = load("res://fonts/HiraginoSansGB.ttf")
+	if font == null:
+		var sf := SystemFont.new()
+		sf.font_names = PackedStringArray(["PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Arial", "sans-serif"])
+		font = sf
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	# 顶部仪表（ aviation 制式，和 PFD 一致）
+	var tl := HBoxContainer.new()
+	tl.position = Vector2(20, 18)
+	tl.add_theme_constant_override("separation", 14)
+	root.add_child(tl)
+	ui.tl = tl
+	for spec in [
+		["空速 IAS", "000", " kt", "spd"],
+		["高度 ALT", "00000", " ft", "alt"],
+		["升降率 VS", "+0", " ft/min", "vs"],
+		["航向 HDG", "000", " °", "hdg"]
+	]:
+		var p := _panel(tl)
+		var vb := VBoxContainer.new()
+		p.add_child(vb)
+		_label(spec[0], 11, Color(0.55, 0.64, 0.72), vb)
+		var hb := HBoxContainer.new()
+		vb.add_child(hb)
+		var v := _label(spec[1], 28, Color(0.5, 0.83, 1), hb)
+		_label(spec[2], 12, Color(0.55, 0.64, 0.72), hb)
+		ui[spec[3]] = v
+	# 油门
+	var tp := _panel(root)
+	tp.position = Vector2(20, 116)
+	ui.tp = tp
+	var tvb := VBoxContainer.new()
+	tvb.custom_minimum_size = Vector2(200, 0)
+	tp.add_child(tvb)
+	ui.thr_l = _label("油门 0%   N1 30%", 11, Color(0.55, 0.64, 0.72), tvb)
+	var bar := ProgressBar.new()
+	bar.max_value = 100
+	bar.custom_minimum_size = Vector2(0, 10)
+	bar.show_percentage = false
+	tvb.add_child(bar)
+	ui.thr = bar
+	var sp := _panel(root)
+	sp.position = Vector2(20, 162)
+	ui.sp = sp
+	var svb := VBoxContainer.new()
+	sp.add_child(svb)
+	ui.status = _label("襟翼 15°  ·  起落架 DOWN", 12, Color(0.75, 0.86, 0.78), svb)
+	ui.tip = _center_label("", 21, Color(1, 0.84, 0.35), root, -360, 250, 360, 292)
+	ui.tip.visible = false
+	# 警告 / 消息
+	ui.warn = _center_label("STALL 失速", 26, Color(1, 0.37, 0.34), root, -300, 120, 300, 168)
+	ui.warn.visible = false
+	ui.msg = _center_label("", 17, Color(1, 0.77, 0.37), root, -320, 196, 320, 238)
+	ui.msg.visible = false
+	# FPS（右上）
+	ui.fps = _label("-- FPS", 12, Color(0.55, 0.64, 0.72), root)
+	ui.fps.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_set_offsets(ui.fps, -180, 18, -20, 42)
+	ui.fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# 飞行数据：G 力 / 迎角 / 发动机 / 风（右上，显式偏移保证可见）
+	var fp := _panel(root)
+	fp.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_set_offsets(fp, -340, 58, -20, 184)
+	ui.fp = fp
+	var fvb := VBoxContainer.new()
+	fvb.add_theme_constant_override("separation", 3)
+	fp.add_child(fvb)
+	_label("FLIGHT DATA · 飞行数据", 11, Color(0.5, 0.83, 1), fvb)
+	ui.gload = _label("G  +1.0", 13, Color(0.75, 0.86, 0.78), fvb)
+	ui.aoa2 = _label("AoA 0.0°   δe Trim +0.0°", 11, Color(0.62, 0.72, 0.80), fvb)
+	ui.n2 = _label("N2 60.0%   EGT 480°C", 11, Color(0.62, 0.72, 0.80), fvb)
+	ui.wind = _label("WIND 252° / 11 KT", 11, Color(0.62, 0.72, 0.80), fvb)
+	# 操作提示（左下）
+	var hp := _panel(root)
+	hp.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	# 收窄到 PFD 屏左侧，避免遮住仪表
+	_set_offsets(hp, 20, -250, 310, -20)
+	ui.hp = hp
+	var help := _label("鼠标移动实时环视 · 滚轮缩放 · 右键/C 切换视角 · ESC 释放鼠标\n" +
+		"↑↓ 拉杆/推杆(松手自动配平保持平飞/爬升) · ←→ 滚转 · Q/E 方向舵\n" +
+		"W 加油门 / S 减油门(点按 ±9%，长按连续) · Shift 快推 · 空格/B 刹车\n" +
+		"T 一键起飞(再按取消) · F 襟翼 · G 起落架 · Z 减速板 · X 反推(地面)\n" +
+		"0/1-6/C 视角 · V 鼠标 · R 重置 · P 暂停 · M 静音 · H 隐藏提示",
+		12, Color(0.62, 0.72, 0.80), hp)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui.cam = _label("视角：追尾", 12, Color(0.55, 0.64, 0.72), root)
+	ui.cam.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_set_offsets(ui.cam, -200, -48, -20, -20)
+	ui.cam.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# 座舱交互中心准星点 + 悬停按钮标签（仅座舱视角显示，绝不遮挡仪表）
+	var ret := Label.new()
+	ret.text = "·"
+	ret.add_theme_font_size_override("font_size", 24)
+	ret.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0, 0.65))
+	ret.set_anchors_preset(Control.PRESET_CENTER)
+	_set_offsets(ret, -10, -16, 10, 16)
+	ret.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ret.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ret.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ret.visible = false
+	root.add_child(ret)
+	ui.reticle = ret
+	var ctip_p := _panel(root)
+	ctip_p.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_set_offsets(ctip_p, -220, -96, 220, -52)
+	ctip_p.visible = false
+	var ctip_l := _label("", 14, Color(0.55, 0.92, 1.0), ctip_p)
+	ctip_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui.ctip_p = ctip_p
+	ui.ctip_l = ctip_l
+	var chint := _label("座舱交互：瞄准或按 V 释放光标，左键点击 MCP / 起落架 / 襟翼 / 顶板灯光开关", 11, Color(0.70, 0.80, 0.88, 0.78), root)
+	chint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_set_offsets(chint, 20, -34, 560, -12)
+	chint.visible = false
+	ui.chint = chint
+	# 主菜单
+	menu = CenterContainer.new()
+	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(menu)
+	var card := _panel(menu)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	card.add_child(vb)
+	_label("FLIGHT SIMULATOR · GODOT ENGINE", 12, Color(0.5, 0.83, 1), vb)
+	_label("模拟飞行 3D", 40, Color(0.86, 0.91, 0.95), vb)
+	_label("Boeing 777-300ER · 国泰航空 Cathay Pacific · 香港赤鱲角 (VHHH) 真实卫星地景 & 6-DOF 仿真", 14, Color(0.55, 0.64, 0.72), vb)
+	_label("鼠标移动：实时环视 / 绕飞机转视角    滚轮缩放    右键 / C 切换机位(含座舱)\n" +
+		"↑ / ↓  拉杆 / 推杆（松手后缓慢自动配平，保持平飞/爬升；非直接设定迎角）    ← / →  滚转    Q / E  方向舵\n" +
+		"W 点按加油门 / 长按连续加    S 点按减油门 / Ctrl 连续减    Shift 快速推满    空格 / B 刹车\n" +
+		"T 一键起飞辅助（油门 / 拉杆 / 收轮 / 平飞，再按取消）    F 襟翼    G 起落架\n" +
+		"0 追尾 · 1-6 外部机位 · V 释放/捕获鼠标 · ESC 释放鼠标 · 单击画面重新捕获 · R 重置 · P 暂停 · M 静音 · H 隐藏提示",
+
+		14, Color(0.75, 0.83, 0.90), vb)
+	_label("起飞：按 T 一键辅助；或 襟翼 15° · W 推满油门滑跑 · 约 280 km/h（150 kt）按 ↓ 拉起 · 离地后 G 收轮", 13, Color(1, 0.77, 0.37), vb)
+	var btn := Button.new()
+	btn.text = "开  始  飞  行"
+	btn.custom_minimum_size = Vector2(380, 52)
+	btn.add_theme_font_override("font", font)
+	btn.add_theme_font_size_override("font_size", 20)
+	btn.pressed.connect(func():
+		menu.visible = false
+		if on_start.is_valid():
+			on_start.call())
+	vb.add_child(btn)
+	menu.visible = true
+
+func flash(text: String) -> void:
+	ui.msg.text = text
+	ui.msg.visible = true
+	msg_t = 2.6
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return
+	if k.physical_keycode == KEY_H:
+		help_visible = not help_visible
+		if ui.has("hp"):
+			ui.hp.visible = help_visible and int(_pv("cam_mode")) != 1
+
+func _process(delta: float) -> void:
+	if plane == null:
+		return
+	# 每帧更新座舱悬停按钮提示（无延迟响应）
+	if ui.has("ctip_p"):
+		var in_ck := int(_pv("cam_mode")) == 1 and _pb("running")
+		var hlabel := String(plane.get("hovered_ctrl_label")) if in_ck else ""
+		ui.reticle.visible = in_ck and not _pb("mouse_freed")
+		ui.chint.visible = in_ck and help_visible
+		if not hlabel.is_empty():
+			ui.ctip_l.text = "左键点击  ·  " + hlabel
+			ui.ctip_p.visible = true
+			ui.reticle.add_theme_color_override("font_color", Color(0.25, 1.0, 0.55, 0.95))
+		else:
+			ui.ctip_p.visible = false
+			ui.reticle.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0, 0.45))
+	# 过载（法向过载 ny）：由速度变化在机体“上”轴的投影求比力，再除以 g
+	var lv := _pv3("linear_velocity")
+	if lv.length_squared() > 0.001:
+		if _lv_valid and delta > 0.0001 and delta < 0.1:
+			var acc := (lv - _prev_lv) / delta
+			var up := _basis().y
+			if up.length_squared() < 0.001:
+				up = Vector3.UP
+			up = up.normalized()
+			var ny := (acc.dot(up) + 9.81 * up.y) / 9.81
+			_g_load = lerpf(_g_load, clampf(ny, -3.0, 9.0), 0.12)
+		_prev_lv = lv
+		_lv_valid = true
+	var t := float(Time.get_ticks_msec()) * 0.001
+	tick += delta
+	fps_tick += delta
+	if msg_t > 0:
+		msg_t -= delta
+		if msg_t <= 0:
+			ui.msg.visible = false
+	if tick > 0.12:
+		tick = 0
+		var vel := _vel()
+		var gs := vel.length()
+		# 空速（IAS）：使用真实空气密度折算的指示空速（高空 IAS < TAS）
+		var speed := _pv("airspeed", 0.0)
+		if speed < 0.05:
+			speed = gs
+		var fm = plane.get("flight_model")
+		var ias_ms := float(fm.ias) if (fm != null and float(fm.ias) > 0.5) else speed
+		var spd_kt := ias_ms * 1.943844
+		var alt_ft := maxf(0.0, _pos().y - AIRPORT_Y) * 3.28084
+		var vs_fpm := vel.y * 196.8504
+		ui.spd.text = "%03d" % roundi(spd_kt)
+		ui.alt.text = "%05d" % roundi(alt_ft)
+		ui.vs.text = ("+" if vs_fpm >= 0 else "") + "%d" % roundi(vs_fpm)
+		ui.hdg.text = "%03d" % roundi(_heading())
+		var thr := clampf(_pv("thr"), 0.0, 1.0)
+		var rev := _pb("reverser")
+		ui.thr.value = (72.0 if rev else thr * 100.0)
+		ui.thr_l.text = ("反推 REV   N1 %d%%" % roundi(_n1_disp() * 100)) if rev else ("油门 %d%%   N1 %d%%" % [roundi(thr * 100), roundi(_n1_disp() * 100)])
+		# 视角名（常量可能无法通过 get() 读取，保留本地表兜底）
+		var cam := int(_pv("cam_mode"))
+		# 座舱视角：仪表都画在三块 PFD/ND/ENG 屏上，隐藏会遮挡仪表的平面 HUD 面板
+		var cockpit := cam == 1
+		for key in ["tl", "tp", "sp", "fp"]:
+			if ui.has(key):
+				ui[key].visible = not cockpit
+		if ui.has("hp"):
+			ui.hp.visible = help_visible and not cockpit
+		var names = null
+		if plane != null:
+			names = plane.get("VIEW_NAMES")
+		if names is Array and cam >= 0 and cam < names.size():
+			ui.cam.text = "视角：" + String(names[cam])
+		else:
+			ui.cam.text = "视角：" + VIEW_NAMES[clampi(cam, 0, VIEW_NAMES.size() - 1)]
+		# 飞行数据
+		var mach_v := float(fm.mach) if fm != null else 0.0
+		var fuel_t := (float(fm.fuel_kg) / 1000.0) if fm != null else 48.0
+		ui.gload.text = "G  %+.1f   M %.2f   FUEL %.1ft" % [_g_load, mach_v, fuel_t]
+		ui.gload.add_theme_color_override("font_color", Color(1, 0.42, 0.36) if absf(_g_load) > 2.0 else Color(0.75, 0.86, 0.78))
+		ui.aoa2.text = "AoA %.1f°   δe Trim %+.1f°" % [rad_to_deg(_pv("aoa")), rad_to_deg(_pv("pitch_trim"))]
+		var n2v := _n2_pct()
+		var egtv := _egt_c()
+		var ffv := 900.0 + 11200.0 * pow(clampf((n2v - 60.0) / 40.0, 0.0, 1.0), 2.6)
+		ui.n2.text = "N2 %.1f%%  EGT %.0f°C  FF %.0fkg/h" % [n2v, egtv, ffv]
+		ui.n2.add_theme_color_override("font_color", Color(1, 0.42, 0.36) if egtv > 950.0 else Color(0.62, 0.72, 0.80))
+		var wdir := fposmod(350.0 + 3.0 * sin(t * 0.13), 360.0)
+		var wspd := _pv("wind_kn", 7.0)
+		ui.wind.text = "WIND %03d° / %.0f KT" % [roundi(wdir), wspd]
+		var gear_s := "DOWN" if _pb("gear_down", true) else "UP"
+		var ap := _pb("autopilot")
+		var ap_s := "  ·  自动起飞" if ap else ""
+		var rev_s := "  ·  REV" if _pb("reverser") else ""
+		var sp_s := "  ·  SPD BRK" if _pv("spoiler_norm") > 0.2 else ""
+		ui.status.text = "襟翼 %d°  ·  起落架 %s  ·  迎角 %.1f°%s%s%s" % [
+			roundi(_pv("flaps_deg")), gear_s, rad_to_deg(_pv("aoa")), sp_s, rev_s, ap_s]
+		if _pv("landing_msg_t") > 0.0 and msg_t <= 0.0:
+			var lgrade := String(plane.get("landing_grade"))
+			ui.msg.text = "TOUCHDOWN -%d FPM  ·  %s" % [roundi(_pv("last_landing_fpm")), lgrade]
+			ui.msg.visible = true
+		var aoa := absf(_pv("aoa"))
+		var stall := _pb("running") and speed > 8.0 and not _pb("on_ground") and aoa > _stall_aoa()
+		ui.warn.visible = stall
+		if stall:
+			ui.warn.text = "STALL 失速 · AoA %.1f°" % rad_to_deg(aoa)
+		var spd_kmh := speed * 3.6
+		if ap:
+			ui.tip.visible = _pb("running") and not _pb("crashed")
+			match int(_pv("ap_stage")):
+				0:
+					ui.tip.text = "自动起飞：油门推满 · 滑跑加速中（再按 T 取消）"
+				1:
+					ui.tip.text = "自动起飞：达到 VR 约 150 kt · 拉杆拉升中（再按 T 取消）"
+				2:
+					ui.tip.text = "自动起飞：已离地 · 收轮爬升中（再按 T 取消）"
+				_:
+					ui.tip.text = "自动起飞：已到 1500 ft · 改平巡航（高度/速度保持，再按 T 取消）"
+		else:
+			ui.tip.visible = _pb("running") and _pb("on_ground") and _pv("eng_n1") > 0.5 and spd_kmh > 250.0 and spd_kmh < 320.0
+			ui.tip.text = "VR ≈ 280 km/h（150 kt）· 按 ↓ 拉杆（松手自动配平保持爬升）"
+		var crashed := _pb("crashed")
+		if crashed and not _was_crashed:
+			flash("重着陆 / 结构损毁 · 按 R 重置")
+		_was_crashed = crashed
+	if fps_tick > 0.5:
+		fps_tick = 0
+		ui.fps.text = "%d FPS" % Engine.get_frames_per_second()

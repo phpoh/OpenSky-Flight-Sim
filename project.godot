@@ -1,0 +1,40 @@
+; Godot 4.3 — OpenSky Flight 3D · Boeing 777-300ER · Hong Kong VHHH
+config_version=5
+
+[application]
+config/name="模拟飞行 3D · OpenSky Flight"
+config/description="100% AI-Built Open-Source 3D Flight Simulator · Boeing 777-300ER · Real 4K Hong Kong VHHH Satellite Scenery · 120Hz 6-DOF Physics"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/resizable=true
+window/vsync/vsync_mode=1
+
+[rendering]
+renderer/rendering_method="forward_plus"
+textures/default_filters/anisotropic_filtering_level=2
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true
+anti_aliasing/quality/msaa_3d=0
+lights_and_shadows/directional_shadow/size=2048
+environment/defaults/default_clear_color=Color(0.62,0.75,0.87,1)
+; 画质/性能实测结论（Intel Iris Plus / Vulkan Forward+，1600x900）：
+; - 3D 以 1.0 原生分辨率渲染，彻底消除 0.5 倍缩放放大带来的马赛克/糊边。
+; - 配对 A/B 实测：1.0 相对 0.5 仅约 5% 帧率差，且长帧(>33ms)比例未见恶化；
+;   换来的清晰度提升远大于这点开销。UI/HUD 仍按逻辑分辨率绘制，始终清晰。
+; - mode=0 (Bilinear)：本机 FSR 上采样实测比 Bilinear 慢约 35%~40%，
+;   在 0.75/1.0 下尤其明显，故不使用 FSR。scale=1.0 时无上采样，mode 不产生开销。
+; - MSAA 保持关闭：scale=1.0 下边缘已足够干净，开启 MSAA 只增加 GPU 负担。
+viewport/scaling_3d_mode=0
+viewport/scaling_3d_scale=1.0
+
+[physics]
+common/physics_ticks_per_second=120
+3d/default_gravity=9.81
+3d/solver/solver_iterations=8
+
+[audio]
+default_bus_layout=""

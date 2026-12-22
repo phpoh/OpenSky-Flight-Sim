@@ -1,0 +1,628 @@
+{
+  "ail_l": {
+    "pivot": [
+      -29.538,
+      1.909,
+      10.727
+    ],
+    "axis": [
+      0.92186,
+      -0.08999,
+      -0.37694
+    ],
+    "tris": 84,
+    "mats": [
+      "mat_metal",
+      "mat_livery"
+    ]
+  },
+  "ail_r": {
+    "pivot": [
+      29.538,
+      1.909,
+      10.727
+    ],
+    "axis": [
+      -0.92186,
+      -0.08999,
+      -0.37694
+    ],
+    "tris": 84,
+    "mats": [
+      "mat_metal",
+      "mat_livery"
+    ]
+  },
+  "airframe": {
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 8507,
+    "mats": [
+      "mat_livery",
+      "mat_metal",
+      "mat_dark",
+      "mat_glass",
+      "mat_chrome",
+      "mat_rubber"
+    ]
+  },
+  "bogie_l": {
+    "pivot": [
+      -5.616,
+      -4.661,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 320,
+    "mats": [
+      "mat_metal",
+      "mat_dark"
+    ]
+  },
+  "bogie_r": {
+    "pivot": [
+      5.616,
+      -4.661,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 320,
+    "mats": [
+      "mat_dark",
+      "mat_metal"
+    ]
+  },
+  "door_main_l": {
+    "pivot": [
+      -0.311,
+      -2.992,
+      0.943
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 80,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "door_main_r": {
+    "pivot": [
+      0.311,
+      -2.992,
+      0.943
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 80,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "door_nose_l": {
+    "pivot": [
+      -0.5,
+      -2.228,
+      -31.047
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 36,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "door_nose_r": {
+    "pivot": [
+      0.5,
+      -2.228,
+      -31.047
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 36,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "door_wing_l": {
+    "pivot": [
+      -5.616,
+      -0.822,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 12,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "door_wing_r": {
+    "pivot": [
+      5.616,
+      -0.822,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 12,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "elev_l": {
+    "pivot": [
+      -1.026,
+      1.752,
+      32.509
+    ],
+    "axis": [
+      -0.89586,
+      0.11598,
+      0.42893
+    ],
+    "tris": 68,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "elev_r": {
+    "pivot": [
+      1.026,
+      1.752,
+      32.509
+    ],
+    "axis": [
+      0.89586,
+      0.11598,
+      0.42893
+    ],
+    "tris": 68,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "fan_l": {
+    "pivot": [
+      -9.894,
+      -2.554,
+      -8.895
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "tris": 660,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "fan_r": {
+    "pivot": [
+      9.894,
+      -2.554,
+      -8.895
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "tris": 660,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "flap_in_l": {
+    "pivot": [
+      -14.203,
+      -0.56,
+      2.27
+    ],
+    "axis": [
+      0.99152,
+      -0.12994,
+      0.0
+    ],
+    "tris": 60,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "flap_in_r": {
+    "pivot": [
+      14.203,
+      -0.56,
+      2.27
+    ],
+    "axis": [
+      -0.99152,
+      -0.12994,
+      0.0
+    ],
+    "tris": 60,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "flap_out_l": {
+    "pivot": [
+      -21.049,
+      1.001,
+      6.893
+    ],
+    "axis": [
+      0.89977,
+      -0.09498,
+      -0.42589
+    ],
+    "tris": 20,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "flap_out_r": {
+    "pivot": [
+      21.049,
+      1.001,
+      6.893
+    ],
+    "axis": [
+      -0.89977,
+      -0.09498,
+      -0.42589
+    ],
+    "tris": 20,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "flaperon_l": {
+    "pivot": [
+      -9.48,
+      -0.21,
+      2.374
+    ],
+    "axis": [
+      0.99015,
+      0.14002,
+      0.0
+    ],
+    "tris": 28,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "flaperon_r": {
+    "pivot": [
+      9.48,
+      -0.21,
+      2.374
+    ],
+    "axis": [
+      -0.99015,
+      0.14002,
+      0.0
+    ],
+    "tris": 28,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "gear_main_l": {
+    "pivot": [
+      -5.616,
+      -0.822,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 1968,
+    "mats": [
+      "mat_chrome",
+      "mat_metal",
+      "mat_livery",
+      "mat_dark"
+    ]
+  },
+  "gear_main_r": {
+    "pivot": [
+      5.616,
+      -0.822,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 1956,
+    "mats": [
+      "mat_chrome",
+      "mat_metal",
+      "mat_livery",
+      "mat_dark"
+    ]
+  },
+  "gear_nose": {
+    "pivot": [
+      0.0,
+      -1.907,
+      -29.922
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 868,
+    "mats": [
+      "mat_metal",
+      "mat_dark",
+      "mat_chrome"
+    ]
+  },
+  "reversers": {
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 1024,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "rudder": {
+    "pivot": [
+      0.0,
+      2.997,
+      30.565
+    ],
+    "axis": [
+      0.0,
+      0.87331,
+      0.48717
+    ],
+    "tris": 408,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "slats": {
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 248,
+    "mats": [
+      "mat_dark",
+      "mat_metal"
+    ]
+  },
+  "spoiler_in_l": {
+    "pivot": [
+      -5.816,
+      -0.356,
+      1.305
+    ],
+    "axis": [
+      0.99226,
+      -0.12352,
+      -0.01266
+    ],
+    "tris": 12,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "spoiler_in_r": {
+    "pivot": [
+      5.816,
+      -0.356,
+      1.305
+    ],
+    "axis": [
+      0.99235,
+      0.12283,
+      0.01266
+    ],
+    "tris": 12,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "spoiler_out_l": {
+    "pivot": [
+      -16.174,
+      0.74,
+      3.907
+    ],
+    "axis": [
+      0.89569,
+      -0.08339,
+      -0.43679
+    ],
+    "tris": 60,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "spoiler_out_r": {
+    "pivot": [
+      16.174,
+      0.74,
+      3.907
+    ],
+    "axis": [
+      0.89569,
+      0.08339,
+      0.43679
+    ],
+    "tris": 60,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "wheel_l1": {
+    "pivot": [
+      -5.617,
+      -4.66,
+      -0.484
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 704,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "wheel_l2": {
+    "pivot": [
+      -5.617,
+      -4.66,
+      1.004
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 704,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "wheel_l3": {
+    "pivot": [
+      -5.617,
+      -4.66,
+      2.497
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 704,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "wheel_nose": {
+    "pivot": [
+      0.0,
+      -4.617,
+      -29.714
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 704,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "wheel_r1": {
+    "pivot": [
+      5.617,
+      -4.66,
+      -0.484
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 704,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "wheel_r2": {
+    "pivot": [
+      5.617,
+      -4.66,
+      1.004
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 704,
+    "mats": [
+      "mat_livery"
+    ]
+  },
+  "wheel_r3": {
+    "pivot": [
+      5.617,
+      -4.66,
+      2.497
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 704,
+    "mats": [
+      "mat_livery"
+    ]
+  }
+}

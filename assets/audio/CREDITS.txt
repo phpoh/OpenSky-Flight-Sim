@@ -1,0 +1,26 @@
+音频素材来源与授权 / Audio Asset Credits
+================================================================
+
+以下音效均为 CC0（Creative Commons Zero 1.0，公有领域奉献），
+可免费用于商业及非商业项目，无需署名（此处署名以示感谢）。
+来源：Freesound.org（https://freesound.org），
+通过站点搜索的 CC0 授权筛选获取预览音频（CC0 预览与原文件授权一致）。
+
+文件                      Freesound ID  原始标题                     作者           授权
+--------------------------------------------------------------------------------------------
+eng_main.wav              152509        jet_engine.wav               minian89       CC0 1.0
+eng_rumble.wav            534856        Jet Engine                   m_cel          CC0 1.0
+eng_whine.wav             205581        Jet Turbine Noise.flac       qubodup        CC0 1.0
+wind_airframe.wav         380648        aiplane wind thing.ogg       TheShootermaster CC0 1.0
+cabin_ambience.wav        381174        aircraft cabin.mp3           csnmedia       CC0 1.0
+boeing777_cabin.wav       631546        Paris_Montreal_Boeing777.aif nicotep        CC0 1.0
+stall_warning.wav         412197        Airplane warning             OutofPhaze     CC0 1.0
+
+处理说明：
+- 所有素材裁剪为 8.6~15.5 秒的无缝循环（首尾交叉淡化），重采样为 22050 Hz。
+- eng_main 为立体声，其余为单声道；统一归一化至 -20 ~ -24 dBFS。
+- 告警音（stall_warning）为一次性播放，未做循环。
+- 运行期通过 pitch_scale（限制 0.70~1.40）与 volume_db 调整，不重建波形。
+
+CC0 授权说明：https://creativecommons.org/publicdomain/zero/1.0/
+各素材页面：https://freesound.org/s/<ID>/ （如 https://freesound.org/s/152509/）

@@ -1,0 +1,1850 @@
+{
+ "ForwardLeftPanel.png__glossblack.001": {
+  "tex": "ForwardLeftPanel.png",
+  "rgb": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.019448,
+   0.019448,
+   0.019448
+  ],
+  "alpha_tex": false
+ },
+ "ForwardLeftPanel.png__Flatglow.002": {
+  "tex": "ForwardLeftPanel.png",
+  "rgb": [
+   0.7,
+   0.7,
+   0.7
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__Black_Material.001": {
+  "tex": null,
+  "rgb": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "emis": [
+   0.0029,
+   0.0029,
+   0.0029
+  ],
+  "shi": 69.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__White_Material": {
+  "tex": null,
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.284,
+   0.284,
+   0.284
+  ],
+  "shi": 69.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__glossblack.001": {
+  "tex": null,
+  "rgb": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.019448,
+   0.019448,
+   0.019448
+  ],
+  "alpha_tex": false
+ },
+ "fd1.png__interior": {
+  "tex": "fd1.png",
+  "rgb": [
+   0.8878,
+   0.8878,
+   0.8878
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.4086,
+   0.4086,
+   0.4086
+  ],
+  "alpha_tex": false
+ },
+ "Glareshield_Btns.png__lettering.001": {
+  "tex": "Glareshield_Btns.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "Glareshield_Btns.png__Gloss.emit.000": {
+  "tex": "Glareshield_Btns.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 62.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__greenglow.001": {
+  "tex": null,
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.4,
+   0.4,
+   0.4
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "SideWall_1.png__Flatglow.002": {
+  "tex": "SideWall_1.png",
+  "rgb": [
+   0.7,
+   0.7,
+   0.7
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "SideWall_1.png__Flat": {
+  "tex": "SideWall_1.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "TopSidePanel.png__Flat": {
+  "tex": "TopSidePanel.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "Glareshield_Btns.png__lights": {
+  "tex": "Glareshield_Btns.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shi": 72.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__Glass_Transp.001": {
+  "tex": null,
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.708,
+   0.708,
+   0.708
+  ],
+  "shi": 78.0,
+  "trans": 0.9412,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__Material.002": {
+  "tex": null,
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.798,
+   0.798,
+   0.798
+  ],
+  "shi": 84.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "flightdeck01.png__interior.000": {
+  "tex": "flightdeck01.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 62.0,
+  "trans": 0.0,
+  "spec": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "alpha_tex": false
+ },
+ "fd2.png__interior": {
+  "tex": "fd2.png",
+  "rgb": [
+   0.8878,
+   0.8878,
+   0.8878
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.4086,
+   0.4086,
+   0.4086
+  ],
+  "alpha_tex": false
+ },
+ "flightdeck01.png__interior": {
+  "tex": "flightdeck01.png",
+  "rgb": [
+   0.8878,
+   0.8878,
+   0.8878
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.4086,
+   0.4086,
+   0.4086
+  ],
+  "alpha_tex": false
+ },
+ "ForwardLeftPanel.png__Flat": {
+  "tex": "ForwardLeftPanel.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "glareshield.png__interior.006": {
+  "tex": "glareshield.png",
+  "rgb": [
+   0.0021,
+   0.0021,
+   0.0021
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 15.0,
+  "trans": 0.0,
+  "spec": [
+   0.4086,
+   0.4086,
+   0.4086
+  ],
+  "alpha_tex": false
+ },
+ "lettering.png__greenglow.001": {
+  "tex": "lettering.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.4,
+   0.4,
+   0.4
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "Trim.png__interior.004": {
+  "tex": "Trim.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "Trim.png__emit": {
+  "tex": "Trim.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 32.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "audio-pnl.png__interior.004": {
+  "tex": "audio-pnl.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "atc-wx.png__interior.004": {
+  "tex": "atc-wx.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "fd2.png__interior.004": {
+  "tex": "fd2.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "flightdeck.png__lettering.002": {
+  "tex": "flightdeck.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__emit": {
+  "tex": null,
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 32.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel_2.png__instr-lights": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   0.802,
+   0.802,
+   0.802
+  ],
+  "emis": [
+   0.7,
+   0.7,
+   0.7
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel_2.png__DefaultWhite": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 10.0,
+  "trans": 0.0,
+  "spec": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel_2.png__Material.002": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.798,
+   0.798,
+   0.798
+  ],
+  "shi": 84.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel.png__greenglow": {
+  "tex": "OHpanel.png",
+  "rgb": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "notex__greenglow": {
+  "tex": null,
+  "rgb": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel.png__DefaultWhite": {
+  "tex": "OHpanel.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "alpha_tex": true
+ },
+ "OHpanel.png__Flatglow.000": {
+  "tex": "OHpanel.png",
+  "rgb": [
+   0.7,
+   0.7,
+   0.7
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "OHpanel_2.png__Flatglow.000": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   0.7,
+   0.7,
+   0.7
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__Gloss.emit.001": {
+  "tex": null,
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel_2.png__Material.004": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   0.5,
+   0.1,
+   0.0
+  ],
+  "emis": [
+   0.0117,
+   0.0117,
+   0.0117
+  ],
+  "shi": 31.0,
+  "trans": 0.0,
+  "spec": [
+   0.922,
+   0.582,
+   0.582
+  ],
+  "alpha_tex": false
+ },
+ "flightdeck.png__Gloss.emit.001": {
+  "tex": "flightdeck.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel_2.png__Gloss.emit.001": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel.png__lettering.002": {
+  "tex": "OHpanel.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "OHpanel_2.png__DefaultWhite.002": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 62.0,
+  "trans": 0.0,
+  "spec": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel.png__Gloss.emit.001": {
+  "tex": "OHpanel.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": true
+ },
+ "OHpanel.png__Flat.001": {
+  "tex": "OHpanel.png",
+  "rgb": [
+   0.697,
+   0.73,
+   0.656
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 37.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "flightdeck.png__Gloss.emit.003": {
+  "tex": "flightdeck.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 62.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "APpanel.png__greenglow": {
+  "tex": "APpanel.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.4,
+   0.4,
+   0.4
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "APpanel.png__interior": {
+  "tex": "APpanel.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 1.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "APpanel_1.png__interior.001": {
+  "tex": "APpanel_1.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "alpha_tex": false
+ },
+ "APpanel.png__emit.002": {
+  "tex": "APpanel.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "APpanel.png__greenglow.002": {
+  "tex": "APpanel.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "notex__flatblack.004": {
+  "tex": null,
+  "rgb": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "EFISctl.png__greenglow": {
+  "tex": "EFISctl.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.4,
+   0.4,
+   0.4
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "EFISctl.png__interior": {
+  "tex": "EFISctl.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 1.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "APpanel_1.png__Gloss.emit.001": {
+  "tex": "APpanel_1.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__flatblack.001": {
+  "tex": null,
+  "rgb": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "EFISctl.png__Gloss.emit.001": {
+  "tex": "EFISctl.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": true
+ },
+ "MidSidePanel.png__glossblack.000": {
+  "tex": "MidSidePanel.png",
+  "rgb": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0194,
+   0.0194,
+   0.0194
+  ],
+  "alpha_tex": false
+ },
+ "MidSidePanel.png__Flat.001": {
+  "tex": "MidSidePanel.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "MidSidePanel_Base.png__Flat.001": {
+  "tex": "MidSidePanel_Base.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "MidSidePanel_Base.png__Flat": {
+  "tex": "MidSidePanel_Base.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "MidSidePanel.png__Flat": {
+  "tex": "MidSidePanel.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "clock.png__interior": {
+  "tex": "clock.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "clock.png__Flat": {
+  "tex": "clock.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "clock.png__Lights": {
+  "tex": "clock.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "clock.png__Flat.001": {
+  "tex": "clock.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 1.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__flatblack": {
+  "tex": null,
+  "rgb": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__white": {
+  "tex": null,
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.798,
+   0.798,
+   0.798
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "notex__magenta_rembrandt": {
+  "tex": null,
+  "rgb": [
+   0.835,
+   0.498,
+   0.498
+  ],
+  "emis": [
+   0.835,
+   0.498,
+   0.498
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "pfd3d.png__white": {
+  "tex": "pfd3d.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.798,
+   0.798,
+   0.798
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "notex__magenta": {
+  "tex": null,
+  "rgb": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "emis": [
+   0.835,
+   0.498,
+   0.498
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "pfd3d_mask.png__white": {
+  "tex": "pfd3d_mask.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.798,
+   0.798,
+   0.798
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "stby-ai.png__Lights": {
+  "tex": "stby-ai.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   0.4,
+   0.4,
+   0.4
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "stby-ai.png__Flat.001": {
+  "tex": "stby-ai.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "stby-alt_1.png__Flat": {
+  "tex": "stby-alt_1.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "asi-face-1.png__Lights": {
+  "tex": "asi-face-1.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "numbers.png__Lights": {
+  "tex": "numbers.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "stby-alt.png__Lights": {
+  "tex": "stby-alt.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "lettering.png__greenglow": {
+  "tex": "lettering.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": true
+ },
+ "notex__glossblack": {
+  "tex": null,
+  "rgb": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.019448,
+   0.019448,
+   0.019448
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel_2.png__Flatglow.001": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   0.7,
+   0.7,
+   0.7
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "OHpanel_2.png__Gloss.emit": {
+  "tex": "OHpanel_2.png",
+  "rgb": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 63.0,
+  "trans": 0.0,
+  "spec": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "alpha_tex": false
+ },
+ "gear-ctl.png__glossblack": {
+  "tex": "gear-ctl.png",
+  "rgb": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "emis": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.019448,
+   0.019448,
+   0.019448
+  ],
+  "alpha_tex": false
+ },
+ "gear-ctl.png__illum": {
+  "tex": "gear-ctl.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "gear-ctl.png__Lights": {
+  "tex": "gear-ctl.png",
+  "rgb": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emis": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "gear-ctl.png__interior": {
+  "tex": "gear-ctl.png",
+  "rgb": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "emis": [
+   0.053,
+   0.053,
+   0.053
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "Main_Displays.png__interior.001": {
+  "tex": "Main_Displays.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.137,
+   0.137,
+   0.137
+  ],
+  "alpha_tex": false
+ },
+ "Main_Displays.png__interior": {
+  "tex": "Main_Displays.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "alpha_tex": false
+ },
+ "mfd-frame.png__interior": {
+  "tex": "mfd-frame.png",
+  "rgb": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "emis": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "shi": 0.0,
+  "trans": 0.0,
+  "spec": [
+   0.137,
+   0.137,
+   0.137
+  ],
+  "alpha_tex": false
+ }
+}

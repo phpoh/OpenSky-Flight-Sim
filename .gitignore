@@ -1,0 +1,27 @@
+# Godot 4 engine cache & build outputs
+.godot/
+build/
+*.app
+*.app/
+*.zip
+*.dmg
+*.exe
+*.pck
+*.log
+
+# Local daemon / scratch / OS junk
+.DS_Store
+.daemon_progress
+optimizer_daemon.sh
+optimize_daemon.log
+tools/.tile_cache/
+docs/screenshots_dev/
+__pycache__/
+*.pyc
+
+# Proprietary macOS system font (auto-falls back to SystemFont on macOS/Windows/Linux)
+fonts/HiraginoSansGB.ttf
+fonts/HiraginoSansGB.ttf.import
+
+# Old local notes
+优化记录_2026-12-16.md

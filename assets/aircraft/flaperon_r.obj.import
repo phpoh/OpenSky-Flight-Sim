@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bln8bpgjpwlhi"
+path="res://.godot/imported/flaperon_r.obj-b1a3f8460a533e24a519fdb21a01559a.mesh"
+
+[deps]
+
+files=["res://.godot/imported/flaperon_r.obj-b1a3f8460a533e24a519fdb21a01559a.mesh"]
+
+source_file="res://assets/aircraft/flaperon_r.obj"
+dest_files=["res://.godot/imported/flaperon_r.obj-b1a3f8460a533e24a519fdb21a01559a.mesh", "res://.godot/imported/flaperon_r.obj-b1a3f8460a533e24a519fdb21a01559a.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

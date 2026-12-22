@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dkfxjp2biuvh5"
+path="res://.godot/imported/spoiler_in_l.obj-71b6cbda2a83633b2e87243e1437f826.mesh"
+
+[deps]
+
+files=["res://.godot/imported/spoiler_in_l.obj-71b6cbda2a83633b2e87243e1437f826.mesh"]
+
+source_file="res://assets/aircraft/spoiler_in_l.obj"
+dest_files=["res://.godot/imported/spoiler_in_l.obj-71b6cbda2a83633b2e87243e1437f826.mesh", "res://.godot/imported/spoiler_in_l.obj-71b6cbda2a83633b2e87243e1437f826.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

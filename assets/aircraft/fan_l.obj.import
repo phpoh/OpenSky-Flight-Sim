@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bbr2sdqtoo6iy"
+path="res://.godot/imported/fan_l.obj-c0b0472a581449c56874930b455f01cb.mesh"
+
+[deps]
+
+files=["res://.godot/imported/fan_l.obj-c0b0472a581449c56874930b455f01cb.mesh"]
+
+source_file="res://assets/aircraft/fan_l.obj"
+dest_files=["res://.godot/imported/fan_l.obj-c0b0472a581449c56874930b455f01cb.mesh", "res://.godot/imported/fan_l.obj-c0b0472a581449c56874930b455f01cb.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

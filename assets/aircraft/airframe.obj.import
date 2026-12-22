@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cwlk82i2ud5ot"
+path="res://.godot/imported/airframe.obj-31107876ef4ec55d3238aa6b9ed70aab.mesh"
+
+[deps]
+
+files=["res://.godot/imported/airframe.obj-31107876ef4ec55d3238aa6b9ed70aab.mesh"]
+
+source_file="res://assets/aircraft/airframe.obj"
+dest_files=["res://.godot/imported/airframe.obj-31107876ef4ec55d3238aa6b9ed70aab.mesh", "res://.godot/imported/airframe.obj-31107876ef4ec55d3238aa6b9ed70aab.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

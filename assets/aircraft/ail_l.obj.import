@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cidm66alg8rrm"
+path="res://.godot/imported/ail_l.obj-52a0a7317cb305ffe88a8a866296de5f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ail_l.obj-52a0a7317cb305ffe88a8a866296de5f.mesh"]
+
+source_file="res://assets/aircraft/ail_l.obj"
+dest_files=["res://.godot/imported/ail_l.obj-52a0a7317cb305ffe88a8a866296de5f.mesh", "res://.godot/imported/ail_l.obj-52a0a7317cb305ffe88a8a866296de5f.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

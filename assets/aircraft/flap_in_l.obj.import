@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cfs8a2t6x57qx"
+path="res://.godot/imported/flap_in_l.obj-5e8293bb3f1faef73a9add867d0f236b.mesh"
+
+[deps]
+
+files=["res://.godot/imported/flap_in_l.obj-5e8293bb3f1faef73a9add867d0f236b.mesh"]
+
+source_file="res://assets/aircraft/flap_in_l.obj"
+dest_files=["res://.godot/imported/flap_in_l.obj-5e8293bb3f1faef73a9add867d0f236b.mesh", "res://.godot/imported/flap_in_l.obj-5e8293bb3f1faef73a9add867d0f236b.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://554n4fle1lih"
+path="res://.godot/imported/bogie_r.obj-3c6a984f5317016809e2784277088d7d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/bogie_r.obj-3c6a984f5317016809e2784277088d7d.mesh"]
+
+source_file="res://assets/aircraft/bogie_r.obj"
+dest_files=["res://.godot/imported/bogie_r.obj-3c6a984f5317016809e2784277088d7d.mesh", "res://.godot/imported/bogie_r.obj-3c6a984f5317016809e2784277088d7d.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false
