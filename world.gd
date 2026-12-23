@@ -191,12 +191,12 @@ func _multi_box(trans: Array, mat: Material, shadow := false) -> MultiMeshInstan
 	add_child(inst)
 	return inst
 
-## 通用 MultiMesh 构造（可带每实例颜色）
-func _build_multi(trans: Array, mesh: Mesh, mat: Material, colors: Array = [], cast_shadow := true) -> MultiMeshInstance3D:
+## 单个 MultiMeshInstance3D 构造（可带每实例颜色）
+func _multi_instance(trans: Array, mesh: Mesh, mat: Material, colors: Array, cast_shadow: bool) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	var use_col := colors.size() == trans.size()
+	var use_col := colors.size() == trans.size() and trans.size() > 0
 	if use_col:
 		mm.use_colors = true
 	mm.instance_count = trans.size()
@@ -211,6 +211,39 @@ func _build_multi(trans: Array, mesh: Mesh, mat: Material, colors: Array = [], c
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(inst)
 	return inst
+
+## 通用 MultiMesh 构造（可带每实例颜色）；chunk_size>0 时按网格分桶（每桶以桶中心为原点）
+## 并设 visibility_range，远处整桶不进入渲染，省下该桶全部顶点处理（核显首要开销）
+func _build_multi(trans: Array, mesh: Mesh, mat: Material, colors: Array = [], cast_shadow := true, chunk_size := 0.0, vis_range := 0.0) -> MultiMeshInstance3D:
+	var use_col := colors.size() == trans.size()
+	if chunk_size <= 0.0 or trans.size() == 0:
+		return _multi_instance(trans, mesh, mat, colors if use_col else [], cast_shadow)
+	var buckets := {}
+	for i in trans.size():
+		var o: Vector3 = trans[i].origin
+		var key := Vector2i(floori(o.x / chunk_size), floori(o.z / chunk_size))
+		if not buckets.has(key):
+			buckets[key] = [[], []]
+		var b: Array = buckets[key]
+		b[0].append(trans[i])
+		if use_col:
+			b[1].append(colors[i])
+	var last_inst: MultiMeshInstance3D = null
+	for key in buckets.keys():
+		var bk: Array = buckets[key]
+		var k: Vector2i = key
+		var center := Vector3((float(k.x) + 0.5) * chunk_size, 0.0, (float(k.y) + 0.5) * chunk_size)
+		var local: Array = []
+		for t in bk[0]:
+			var xf: Transform3D = t
+			xf.origin -= center
+			local.append(xf)
+		var inst := _multi_instance(local, mesh, mat, bk[1], cast_shadow)
+		inst.position = center
+		if vis_range > 0.0:
+			inst.visibility_range_end = vis_range
+		last_inst = inst
+	return last_inst
 
 func _emissive(color: Color, energy := 2.0) -> StandardMaterial3D:
 	var m := _mat(color, 0.5)
@@ -1250,21 +1283,21 @@ func _build_vegetation() -> void:
 	trunk_mesh.height = 9.0
 	trunk_mesh.radial_segments = 4
 	# 植被不参与阴影贴图：飞行高度下树影不可辨，省下整片森林的 shadow pass 提交
-	_build_multi(trunks, trunk_mesh, tint_mat, trunk_cols, false)
+	_build_multi(trunks, trunk_mesh, tint_mat, trunk_cols, false, 1000.0, 2300.0)
 
 	var conifer_mesh := CylinderMesh.new()
 	conifer_mesh.bottom_radius = 5.2
 	conifer_mesh.top_radius = 0.0
 	conifer_mesh.height = 20.0
 	conifer_mesh.radial_segments = 5
-	_build_multi(conifers, conifer_mesh, tint_mat, conifer_cols, false)
+	_build_multi(conifers, conifer_mesh, tint_mat, conifer_cols, false, 1000.0, 2300.0)
 
 	var broad_mesh := SphereMesh.new()
 	broad_mesh.radius = 8.0
 	broad_mesh.height = 10.5
 	broad_mesh.radial_segments = 6
 	broad_mesh.rings = 4
-	_build_multi(broads, broad_mesh, tint_mat, broads_cols, false)
+	_build_multi(broads, broad_mesh, tint_mat, broads_cols, false, 1000.0, 2300.0)
 
 # ================= 城市 =================
 ## 立面贴图：中性墙色 + 暗玻璃窗 + 楼层带，实例颜色决定建筑实际色调。
@@ -1486,18 +1519,18 @@ func _build_city() -> void:
 	# 合批提交（建筑主体投影保留；设备/平台/标线不投影以控制 shadow pass 开销）
 	var tint_mat := _mat(Color.WHITE, 0.9)
 	tint_mat.vertex_color_use_as_albedo = true
-	_build_multi(t_side, _unit_box(), tint_mat, c_side, false)
-	_build_multi(t_park, _unit_box(), tint_mat, c_park, false)
-	_build_multi(t_tree, _tree_mesh(), tint_mat, c_tree, false)
-	_build_multi(t_low, _unit_box(), mat_low, c_low, true)
-	_build_multi(t_mid, _unit_box(), mat_mid, c_mid, true)
-	_build_multi(t_high, _unit_box(), mat_high, c_high, true)
-	_build_multi(t_podium, _unit_box(), tint_mat, c_podium, true)
-	_build_multi(t_step, _unit_box(), mat_mid, c_step, false)
-	_build_multi(t_roof, _unit_box(), tint_mat, c_roof, false)
-	_build_multi(t_pyr, _pyramid_mesh(), tint_mat, c_pyr, false)
-	_build_multi(t_equip, _unit_box(), tint_mat, c_equip, false)
-	_build_multi(t_tank, _cylinder_mesh(8), tint_mat, c_tank, false)
+	_build_multi(t_side, _unit_box(), tint_mat, c_side, false, 1000.0, 5500.0)
+	_build_multi(t_park, _unit_box(), tint_mat, c_park, false, 1000.0, 5500.0)
+	_build_multi(t_tree, _tree_mesh(), tint_mat, c_tree, false, 1000.0, 2500.0)
+	_build_multi(t_low, _unit_box(), mat_low, c_low, true, 1000.0, 5500.0)
+	_build_multi(t_mid, _unit_box(), mat_mid, c_mid, true, 1000.0, 5500.0)
+	_build_multi(t_high, _unit_box(), mat_high, c_high, true, 1000.0, 5500.0)
+	_build_multi(t_podium, _unit_box(), tint_mat, c_podium, true, 1000.0, 5500.0)
+	_build_multi(t_step, _unit_box(), mat_mid, c_step, false, 1000.0, 5500.0)
+	_build_multi(t_roof, _unit_box(), tint_mat, c_roof, false, 1000.0, 5500.0)
+	_build_multi(t_pyr, _pyramid_mesh(), tint_mat, c_pyr, false, 1000.0, 5500.0)
+	_build_multi(t_equip, _unit_box(), tint_mat, c_equip, false, 1000.0, 5500.0)
+	_build_multi(t_tank, _cylinder_mesh(8), tint_mat, c_tank, false, 1000.0, 5500.0)
 
 	# 道路标线：主干道双黄线 + 次干道白色虚线 + 路口斑马线
 	var t_yellow: Array[Transform3D] = []
@@ -1726,9 +1759,9 @@ func _build_coastal_buildings() -> void:
 				else:
 					t_high.append(tf); c_high.append(tint)
 	if t_mid.size() > 0:
-		_build_multi(t_mid, _unit_box(), mat_mid, c_mid, false)
+		_build_multi(t_mid, _unit_box(), mat_mid, c_mid, false, 1000.0, 5500.0)
 	if t_high.size() > 0:
-		_build_multi(t_high, _unit_box(), mat_high, c_high, false)
+		_build_multi(t_high, _unit_box(), mat_high, c_high, false, 1000.0, 5500.0)
 
 ## 香港特色海空地标：港珠澳/青屿跨海斜拉大桥 + 珠江口航道集装箱货轮与白色尾迹（全合批，低开销）
 func _build_hongkong_landmarks() -> void:

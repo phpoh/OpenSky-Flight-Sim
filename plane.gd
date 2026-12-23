@@ -2381,10 +2381,9 @@ func _process(delta: float) -> void:
 	var in_cockpit := cam_mode == 1
 	if is_instance_valid(cockpit_root):
 		cockpit_root.visible = in_cockpit
-	var vp_mode := SubViewport.UPDATE_ALWAYS if in_cockpit else SubViewport.UPDATE_DISABLED
 	for vp in screen_vps:
-		if is_instance_valid(vp) and vp.render_target_update_mode != vp_mode:
-			vp.render_target_update_mode = vp_mode
+		if is_instance_valid(vp) and not in_cockpit and vp.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for n in exterior_nodes:
 		if not is_instance_valid(n):
 			continue
@@ -2478,3 +2477,7 @@ func _process(delta: float) -> void:
 			screen_t = 0.0
 			_screen_idx = (_screen_idx + 1) % screens.size()
 			screens[_screen_idx].queue_redraw()
+			if _screen_idx < screen_vps.size():
+				var vp2: SubViewport = screen_vps[_screen_idx]
+				vp2.render_target_update_mode = SubViewport.UPDATE_DISABLED
+				vp2.render_target_update_mode = SubViewport.UPDATE_ONCE
