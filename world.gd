@@ -1035,6 +1035,7 @@ func _build_airport_details() -> void:
 
 func _pmesh(mesh: Mesh, pos: Vector3, mat: Material, parent: Node3D, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.mesh = mesh
 	mi.position = pos
 	mi.rotation = rot
@@ -1191,6 +1192,14 @@ func _parked_airliner(pos: Vector3) -> void:
 	wmi.multimesh = mm
 	wmi.material_override = dark
 	root.add_child(wmi)
+	# 停泊飞机不参与阴影渲染（省滑跑段 shadow pass 提交；玩家机阴影保留）
+	var pstack: Array = [root]
+	while not pstack.is_empty():
+		var pn: Node = pstack.pop_back()
+		for pc in pn.get_children():
+			pstack.append(pc)
+		if pn is GeometryInstance3D:
+			pn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # 3x5 点阵数字，用于在地面绘制跑道号
 func _add_number(out: Array[Transform3D], text: String, cx: float, cz: float, y: float, cell: float, flip: bool) -> void:

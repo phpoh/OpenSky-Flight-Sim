@@ -319,11 +319,15 @@ func _gov_update(delta: float) -> void:
 	if _gov_off:
 		return
 	_gov_elapsed += delta
-	if _gov_elapsed < 3.0:
+	if _gov_elapsed < 2.0:
 		return
+	# 起飞滑跑预升档：地面高速滚动时直接拉到 2 级，覆盖前半程最卡的加速段
+	if _pb("on_ground") and _pv3("linear_velocity").length() > 50.0 and _gov_level < 2:
+		_gov_level = 2
+		_gov_apply()
 	_gov_acc += delta
 	_gov_frames += 1
-	if _gov_acc < 1.0:
+	if _gov_acc < 0.5:
 		return
 	var avg := _gov_acc / float(maxi(_gov_frames, 1))
 	_gov_acc = 0.0

@@ -37,7 +37,7 @@ void fragment() {
 	vec2 hd_uv = (v_world_pos.xz + vec2(hd_span * 0.5)) / hd_span;
 	float hd_edge = min(min(hd_uv.x, 1.0 - hd_uv.x), min(hd_uv.y, 1.0 - hd_uv.y));
 	float hd_w = smoothstep(0.0, 0.08, hd_edge);
-	if (hd_w > 0.001 && detail_dist_scale > 0.30) {
+	if (hd_w > 0.001 && detail_dist_scale > 0.10) {
 		vec3 hd_col = texture(airport_hd_tex, clamp(hd_uv, vec2(0.0), vec2(1.0))).rgb;
 		sat = mix(sat, hd_col, hd_w);
 	}
