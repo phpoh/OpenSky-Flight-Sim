@@ -1087,8 +1087,10 @@ func _build_lights() -> void:
 	for spec in nav_specs:
 		var l := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.24
-		sm.height = 0.48
+		sm.radius = 0.065
+		sm.height = 0.13
+		sm.radial_segments = 12
+		sm.rings = 6
 		l.mesh = sm
 		l.position = spec[0]
 		var mat := StandardMaterial3D.new()
@@ -1100,8 +1102,10 @@ func _build_lights() -> void:
 		visual_root.add_child(l)
 	var b := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.24
-	sm.height = 0.48
+	sm.radius = 0.07
+	sm.height = 0.14
+	sm.radial_segments = 12
+	sm.rings = 6
 	b.mesh = sm
 	b.position = Vector3(0, 3.76, -5.0) if has_hd_aircraft else Vector3(0, 2.95, -2)
 	beacon_mat = StandardMaterial3D.new()
@@ -1119,8 +1123,10 @@ func _build_lights() -> void:
 	for spos in strobe_pts:
 		var st_l := MeshInstance3D.new()
 		var ssm := SphereMesh.new()
-		ssm.radius = 0.22
-		ssm.height = 0.44
+		ssm.radius = 0.055
+		ssm.height = 0.11
+		ssm.radial_segments = 12
+		ssm.rings = 6
 		st_l.mesh = ssm
 		st_l.position = spos
 		var smat := StandardMaterial3D.new()
