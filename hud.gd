@@ -295,6 +295,52 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if ui.has("hp"):
 			ui.hp.visible = help_visible and int(_pv("cam_mode")) != 1
 
+# ---------- 自适应质量调节器（极限优化档：帧率跌破 60 时逐级收紧细节，稳住 60 帧） ----------
+const GOV_DETAIL := [1.0, 0.65, 0.4, 0.22, 0.12, 0.06]
+const GOV_RANGE := [1.0, 0.85, 0.68, 0.52, 0.4, 0.32]
+const GOV_SHADOW := [520.0, 460.0, 380.0, 300.0, 220.0, 180.0]
+const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+var _gov_level := 0
+var _gov_acc := 0.0
+var _gov_frames := 0
+var _gov_good_windows := 0
+var _gov_checked := false
+var _gov_off := false
+var _gov_elapsed := 0.0
+
+func _gov_apply() -> void:
+	if plane != null and plane.world != null:
+		plane.world.set_perf(GOV_DETAIL[_gov_level], GOV_RANGE[_gov_level], GOV_SHADOW[_gov_level], GOV_SIMPLE[_gov_level])
+
+func _gov_update(delta: float) -> void:
+	if not _gov_checked:
+		_gov_checked = true
+		_gov_off = OS.get_cmdline_user_args().has("--perf-off")
+	if _gov_off:
+		return
+	_gov_elapsed += delta
+	if _gov_elapsed < 3.0:
+		return
+	_gov_acc += delta
+	_gov_frames += 1
+	if _gov_acc < 1.0:
+		return
+	var avg := _gov_acc / float(maxi(_gov_frames, 1))
+	_gov_acc = 0.0
+	_gov_frames = 0
+	if avg > 0.0172 and _gov_level < GOV_DETAIL.size() - 1:
+		_gov_level += 1
+		_gov_good_windows = 0
+		_gov_apply()
+	elif Engine.get_frames_per_second() >= 59 and _gov_level > 0:
+		_gov_good_windows += 1
+		if _gov_good_windows >= 4:
+			_gov_level -= 1
+			_gov_good_windows = 0
+			_gov_apply()
+	else:
+		_gov_good_windows = 0
+
 func _process(delta: float) -> void:
 	if plane == null:
 		return
@@ -423,3 +469,4 @@ func _process(delta: float) -> void:
 	if fps_tick > 0.5:
 		fps_tick = 0
 		ui.fps.text = "%d FPS" % Engine.get_frames_per_second()
+	_gov_update(delta)

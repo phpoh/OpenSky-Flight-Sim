@@ -242,8 +242,24 @@ func _build_multi(trans: Array, mesh: Mesh, mat: Material, colors: Array = [], c
 		inst.position = center
 		if vis_range > 0.0:
 			inst.visibility_range_end = vis_range
+			inst.set_meta("vis_base", vis_range)
 		last_inst = inst
 	return last_inst
+
+## 自适应质量调节器接口（hud 调用）：地形细节采样距离 / 分块可视距离 / 阴影距离同步缩放
+func set_perf(detail_scale: float, range_factor: float, shadow_dist: float, simple_ground: float = 0.0) -> void:
+	if is_instance_valid(terrain_smat):
+		terrain_smat.set_shader_parameter("detail_dist_scale", detail_scale)
+		terrain_smat.set_shader_parameter("simple_ground", simple_ground)
+	if is_instance_valid(sun_light):
+		sun_light.directional_shadow_max_distance = shadow_dist
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if n is GeometryInstance3D and n.has_meta("vis_base"):
+			n.visibility_range_end = float(n.get_meta("vis_base")) * range_factor
 
 func _emissive(color: Color, energy := 2.0) -> StandardMaterial3D:
 	var m := _mat(color, 0.5)
@@ -1223,7 +1239,7 @@ func _window_texture(span: int, margin: int) -> ImageTexture:
 func _build_vegetation() -> void:
 	var city_center := Vector2(2900, -2600)
 	var centers: Array[Vector2] = []
-	for i in 720:
+	for i in 520:
 		var p := Vector2(rng.randf_range(-11500, 11500), rng.randf_range(-11500, 11500))
 		if p.length() < 1800.0:
 			continue
@@ -1247,7 +1263,7 @@ func _build_vegetation() -> void:
 	for c in centers:
 		# 每片林斑内种成"实心"树团：半径 120 m 的圆盘内密集 40~75 棵，
 		# 远处看是连续深绿林地，而不是撒胡椒面一样的白色噪点。
-		var count := int(rng.randf_range(40, 76))
+		var count := int(rng.randf_range(28, 54))
 		for j in count:
 			var ang := rng.randf_range(0, TAU)
 			var rad := 125.0 * sqrt(rng.randf())
@@ -1283,21 +1299,21 @@ func _build_vegetation() -> void:
 	trunk_mesh.height = 9.0
 	trunk_mesh.radial_segments = 4
 	# 植被不参与阴影贴图：飞行高度下树影不可辨，省下整片森林的 shadow pass 提交
-	_build_multi(trunks, trunk_mesh, tint_mat, trunk_cols, false, 1000.0, 2300.0)
+	_build_multi(trunks, trunk_mesh, tint_mat, trunk_cols, false, 1000.0, 1750.0)
 
 	var conifer_mesh := CylinderMesh.new()
 	conifer_mesh.bottom_radius = 5.2
 	conifer_mesh.top_radius = 0.0
 	conifer_mesh.height = 20.0
-	conifer_mesh.radial_segments = 5
-	_build_multi(conifers, conifer_mesh, tint_mat, conifer_cols, false, 1000.0, 2300.0)
+	conifer_mesh.radial_segments = 4
+	_build_multi(conifers, conifer_mesh, tint_mat, conifer_cols, false, 1000.0, 1750.0)
 
 	var broad_mesh := SphereMesh.new()
 	broad_mesh.radius = 8.0
 	broad_mesh.height = 10.5
-	broad_mesh.radial_segments = 6
-	broad_mesh.rings = 4
-	_build_multi(broads, broad_mesh, tint_mat, broads_cols, false, 1000.0, 2300.0)
+	broad_mesh.radial_segments = 4
+	broad_mesh.rings = 2
+	_build_multi(broads, broad_mesh, tint_mat, broads_cols, false, 1000.0, 1750.0)
 
 # ================= 城市 =================
 ## 立面贴图：中性墙色 + 暗玻璃窗 + 楼层带，实例颜色决定建筑实际色调。
