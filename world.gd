@@ -276,9 +276,9 @@ func _load_assets() -> void:
 	runway_albedo = load("res://assets/runway_diff.jpg")
 	runway_normal = load("res://assets/runway_nor.jpg")
 	if ResourceLoader.exists("res://assets/terrain/satellite.jpg"):
-		sat_albedo = load("res://assets/terrain/satellite.jpg")
+		sat_albedo = load("res://assets/terrain/satellite_baked.png")
 	if ResourceLoader.exists("res://assets/terrain/airport_hd.jpg"):
-		airport_hd_tex = load("res://assets/terrain/airport_hd.jpg")
+		airport_hd_tex = load("res://assets/terrain/airport_hd_baked.png")
 	if ResourceLoader.exists("res://assets/terrain/dem_normal.png"):
 		dem_normal_tex = load("res://assets/terrain/dem_normal.png")
 	if ResourceLoader.exists("res://assets/terrain/water_mask.png"):

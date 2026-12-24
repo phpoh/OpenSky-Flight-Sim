@@ -12,7 +12,7 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/size/resizable=true
 window/vsync/vsync_mode=1
-window/stretch/mode="viewport"
+window/stretch/mode="disabled"
 window/stretch/aspect="keep_height"
 
 [rendering]
@@ -22,6 +22,7 @@ textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 anti_aliasing/quality/msaa_3d=0
 lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 environment/defaults/default_clear_color=Color(0.62,0.75,0.87,1)
 ; 画质/性能实测结论（Intel Iris Plus / Vulkan Forward+，1600x900）：
 ; - 3D 以 1.0 原生分辨率渲染，彻底消除 0.5 倍缩放放大带来的马赛克/糊边。

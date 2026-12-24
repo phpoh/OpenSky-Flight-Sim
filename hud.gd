@@ -299,7 +299,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 const GOV_DETAIL := [1.0, 0.65, 0.4, 0.22, 0.12, 0.06]
 const GOV_RANGE := [1.0, 0.85, 0.68, 0.52, 0.4, 0.32]
 const GOV_SHADOW := [520.0, 460.0, 380.0, 300.0, 220.0, 180.0]
-const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # 简单地面模式已禁用：保画质，深档只收细纹门控/可视距离/阴影距离
 var _gov_level := 0
 var _gov_acc := 0.0
 var _gov_frames := 0
