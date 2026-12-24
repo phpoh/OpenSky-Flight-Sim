@@ -83,6 +83,8 @@ var slat_node: Node3D
 var gear_nose_n: Node3D
 var gear_main_l_n: Node3D
 var gear_main_r_n: Node3D
+var gear_main_l_arm_n: Node3D
+var gear_main_r_arm_n: Node3D
 var bogie_l_n: Node3D
 var bogie_r_n: Node3D
 var door_nose_l_n: Node3D
@@ -497,6 +499,11 @@ func _build_hd_aircraft() -> bool:
 				var w_n: Node3D = load_part.call(wn_r, bogie_r_n, bp_r)
 				if w_n != null:
 					wheels.append(w_n)
+
+	# 主起落架上部内伸侧撑（从支柱网格离线拆出）：收放时保持不动、留在机身内，支柱本体绕纵轴内收；
+	# 若与支柱刚性同转，其杆头会划弧扫出翼根上表面（实测bug）
+	gear_main_l_arm_n = load_part.call("gear_main_l_arm", gear, Vector3.ZERO)
+	gear_main_r_arm_n = load_part.call("gear_main_r_arm", gear, Vector3.ZERO)
 
 	door_main_l_n = load_part.call("door_main_l", gear, Vector3.ZERO)
 	door_main_r_n = load_part.call("door_main_r", gear, Vector3.ZERO)
@@ -2346,6 +2353,10 @@ func _update_control_surfaces(delta: float) -> void:
 		if is_instance_valid(gear_main_r_n):
 			gear_main_r_n.rotation = Vector3(0.0, 0.0, -deg_to_rad(82.0) * ret_t)
 			gear_main_r_n.visible = gear_anim > 0.04
+		if is_instance_valid(gear_main_l_arm_n):
+			gear_main_l_arm_n.visible = gear_anim > 0.04
+		if is_instance_valid(gear_main_r_arm_n):
+			gear_main_r_arm_n.visible = gear_anim > 0.04
 		# 波音 777 标志性 6 轮小车架离地前翘 ~13.5°，接地压平 0°，收轮时自动放平入舱
 		var tilt_tgt := 0.0 if on_ground else (deg_to_rad(13.5) * (1.0 - smoothstep(0.0, 0.45, ret_t)))
 		bogie_tilt_vis = move_toward(bogie_tilt_vis, tilt_tgt, delta * 0.85)
