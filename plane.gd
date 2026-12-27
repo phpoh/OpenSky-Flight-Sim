@@ -85,6 +85,8 @@ var gear_main_l_n: Node3D
 var gear_main_r_n: Node3D
 var gear_main_l_arm_n: Node3D
 var gear_main_r_arm_n: Node3D
+var gear_main_l_brace_n: Node3D
+var gear_main_r_brace_n: Node3D
 var bogie_l_n: Node3D
 var bogie_r_n: Node3D
 var door_nose_l_n: Node3D
@@ -412,6 +414,12 @@ func _build_hd_aircraft() -> bool:
 	mat_dark.roughness = 0.55
 	mat_dark.metallic = 0.25
 
+	# 舱门内侧材质：浅灰绿锌铬涂层（避免收放中段整块黑色垂板）
+	var mat_door := StandardMaterial3D.new()
+	mat_door.albedo_color = Color(0.58, 0.60, 0.56)
+	mat_door.roughness = 0.85
+	mat_door.metallic = 0.15
+
 	var mat_metal := StandardMaterial3D.new()
 	mat_metal.albedo_color = Color(0.68, 0.71, 0.74)
 	mat_metal.roughness = 0.30
@@ -434,7 +442,9 @@ func _build_hd_aircraft() -> bool:
 			return null
 		for si in m.get_surface_count():
 			var sname := m.surface_get_name(si)
-			if mat_map.has(sname):
+			if pname.begins_with("door_"):
+				m.surface_set_material(si, mat_door)
+			elif mat_map.has(sname):
 				m.surface_set_material(si, mat_map[sname])
 			else:
 				m.surface_set_material(si, mat_livery)
@@ -500,10 +510,12 @@ func _build_hd_aircraft() -> bool:
 				if w_n != null:
 					wheels.append(w_n)
 
-	# 主起落架上部内伸侧撑（从支柱网格离线拆出）：收放时保持不动、留在机身内，支柱本体绕纵轴内收；
-	# 若与支柱刚性同转，其杆头会划弧扫出翼根上表面（实测bug）
+	# 主起落架上部内伸侧撑+下斜撑（从支柱网格离线拆出）：收放时仅部分跟转（35%）模拟折叠，
+	# 杆头始终留在机身轮廓内；若完全不动收放中段会脱离支柱浮在机腹外，若刚性同转又会扫出翼面
 	gear_main_l_arm_n = load_part.call("gear_main_l_arm", gear, Vector3.ZERO)
 	gear_main_r_arm_n = load_part.call("gear_main_r_arm", gear, Vector3.ZERO)
+	gear_main_l_brace_n = load_part.call("gear_main_l_brace", gear, Vector3.ZERO)
+	gear_main_r_brace_n = load_part.call("gear_main_r_brace", gear, Vector3.ZERO)
 
 	door_main_l_n = load_part.call("door_main_l", gear, Vector3.ZERO)
 	door_main_r_n = load_part.call("door_main_r", gear, Vector3.ZERO)
@@ -2353,10 +2365,20 @@ func _update_control_surfaces(delta: float) -> void:
 		if is_instance_valid(gear_main_r_n):
 			gear_main_r_n.rotation = Vector3(0.0, 0.0, -deg_to_rad(82.0) * ret_t)
 			gear_main_r_n.visible = gear_anim > 0.04
+		# 侧撑杆件在收放中段藏入舱内（真实侧撑折叠时贴在舱壁上、外部不可见）：
+		# 仅接近放下锁定（anim>0.82）时渲染，此时杆件与支柱/机身锚点连接关系与下位一致
 		if is_instance_valid(gear_main_l_arm_n):
-			gear_main_l_arm_n.visible = gear_anim > 0.04
+			gear_main_l_arm_n.rotation = Vector3(0.0, 0.0, deg_to_rad(82.0) * ret_t * 0.35)
+			gear_main_l_arm_n.visible = gear_anim > 0.82
 		if is_instance_valid(gear_main_r_arm_n):
-			gear_main_r_arm_n.visible = gear_anim > 0.04
+			gear_main_r_arm_n.rotation = Vector3(0.0, 0.0, -deg_to_rad(82.0) * ret_t * 0.35)
+			gear_main_r_arm_n.visible = gear_anim > 0.82
+		if is_instance_valid(gear_main_l_brace_n):
+			gear_main_l_brace_n.rotation = Vector3(0.0, 0.0, deg_to_rad(82.0) * ret_t * 0.35)
+			gear_main_l_brace_n.visible = gear_anim > 0.82
+		if is_instance_valid(gear_main_r_brace_n):
+			gear_main_r_brace_n.rotation = Vector3(0.0, 0.0, -deg_to_rad(82.0) * ret_t * 0.35)
+			gear_main_r_brace_n.visible = gear_anim > 0.82
 		# 波音 777 标志性 6 轮小车架离地前翘 ~13.5°，接地压平 0°，收轮时自动放平入舱
 		var tilt_tgt := 0.0 if on_ground else (deg_to_rad(13.5) * (1.0 - smoothstep(0.0, 0.45, ret_t)))
 		bogie_tilt_vis = move_toward(bogie_tilt_vis, tilt_tgt, delta * 0.85)
@@ -2367,9 +2389,9 @@ func _update_control_surfaces(delta: float) -> void:
 			bogie_r_n.rotation.x = bogie_tilt_vis
 			bogie_r_n.position.y = -3.839 + oleo_comp_vis
 		if is_instance_valid(door_main_l_n):
-			door_main_l_n.rotation = Vector3(0.0, 0.0, deg_to_rad(78.0) * belly_open)
+			door_main_l_n.rotation = Vector3(0.0, 0.0, deg_to_rad(65.0) * belly_open)
 		if is_instance_valid(door_main_r_n):
-			door_main_r_n.rotation = Vector3(0.0, 0.0, -deg_to_rad(78.0) * belly_open)
+			door_main_r_n.rotation = Vector3(0.0, 0.0, -deg_to_rad(65.0) * belly_open)
 		if is_instance_valid(door_wing_l_n):
 			door_wing_l_n.rotation = Vector3(0.0, 0.0, deg_to_rad(82.0) * (1.0 - wing_door_open))
 		if is_instance_valid(door_wing_r_n):

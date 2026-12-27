@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cw1y3akaaw408"
+path="res://.godot/imported/gear_main_r_brace.obj-316dcb1bc973ea353de6611634f20261.mesh"
+
+[deps]
+
+files=["res://.godot/imported/gear_main_r_brace.obj-316dcb1bc973ea353de6611634f20261.mesh"]
+
+source_file="res://assets/aircraft/gear_main_r_brace.obj"
+dest_files=["res://.godot/imported/gear_main_r_brace.obj-316dcb1bc973ea353de6611634f20261.mesh", "res://.godot/imported/gear_main_r_brace.obj-316dcb1bc973ea353de6611634f20261.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

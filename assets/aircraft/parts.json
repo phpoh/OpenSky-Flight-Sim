@@ -355,7 +355,7 @@
       0.0,
       1.0
     ],
-    "tris": 1702,
+    "tris": 1694,
     "mats": [
       "mat_chrome",
       "mat_metal",
@@ -374,7 +374,7 @@
       0.0,
       1.0
     ],
-    "tris": 1690,
+    "tris": 1682,
     "mats": [
       "mat_chrome",
       "mat_metal",
@@ -410,6 +410,38 @@
       1.0
     ],
     "tris": 266,
+    "mats": [
+      "mat_metal"
+    ]
+  },
+  "gear_main_l_brace": {
+    "pivot": [
+      -5.616,
+      -0.822,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 14,
+    "mats": [
+      "mat_metal"
+    ]
+  },
+  "gear_main_r_brace": {
+    "pivot": [
+      5.616,
+      -0.822,
+      1.007
+    ],
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "tris": 14,
     "mats": [
       "mat_metal"
     ]
