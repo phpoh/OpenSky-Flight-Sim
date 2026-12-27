@@ -556,9 +556,10 @@ func _build_hd_aircraft() -> bool:
 			flaperon_flap_signs.append(float(spec[1]))
 			flaperon_ail_signs.append(float(spec[2]))
 
+	# 注意：扰流板左右轴在 parts.json 中同为 +X（未镜像），符号必须同为 -1 才同向上偏（曾误设 +1 致右扰流板下偏进翼面）
 	for spec in [
-		["spoiler_in_l", -1.0], ["spoiler_in_r", 1.0],
-		["spoiler_out_l", -1.0], ["spoiler_out_r", 1.0],
+		["spoiler_in_l", -1.0], ["spoiler_in_r", -1.0],
+		["spoiler_out_l", -1.0], ["spoiler_out_r", -1.0],
 	]:
 		var n: Node3D = load_part.call(spec[0])
 		if n != null:
