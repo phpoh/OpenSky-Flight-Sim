@@ -309,6 +309,7 @@ var _gov_checked := false
 var _gov_off := false
 var _gov_elapsed := 0.0
 var _gov_big_checked := false
+var _gov_last_change := -10.0
 
 func _gov_apply() -> void:
 	if plane != null and plane.world != null:
@@ -344,14 +345,18 @@ func _gov_update(delta: float) -> void:
 	var avg := _gov_acc / float(maxi(_gov_frames, 1))
 	_gov_acc = 0.0
 	_gov_frames = 0
-	if avg > 0.0172 and _gov_level < GOV_DETAIL.size() - 1:
+	# 迟滞：升档需距上次变化 >0.8s（严重掉帧 >24ms 例外），降档需 >4s 且持续满帧 2s，
+	# 避免档位来回跳（分辨率切换会引起一次性重分配 hitch，加重体感不稳定）
+	if avg > 0.0172 and _gov_level < GOV_DETAIL.size() - 1 and (_gov_elapsed - _gov_last_change > 0.8 or avg > 0.024):
 		_gov_level += 1
+		_gov_last_change = _gov_elapsed
 		_gov_good_windows = 0
 		_gov_apply()
 	elif Engine.get_frames_per_second() >= 59 and _gov_level > 0:
 		_gov_good_windows += 1
-		if _gov_good_windows >= 4:
+		if _gov_good_windows >= 4 and _gov_elapsed - _gov_last_change > 4.0:
 			_gov_level -= 1
+			_gov_last_change = _gov_elapsed
 			_gov_good_windows = 0
 			_gov_apply()
 	else:
