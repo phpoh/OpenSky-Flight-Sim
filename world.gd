@@ -243,22 +243,21 @@ func _build_multi(trans: Array, mesh: Mesh, mat: Material, colors: Array = [], c
 		if vis_range > 0.0:
 			inst.visibility_range_end = vis_range
 			inst.set_meta("vis_base", vis_range)
+			_chunk_insts.append(inst)
 		last_inst = inst
 	return last_inst
 
 ## 自适应质量调节器接口（hud 调用）：地形细节采样距离 / 分块可视距离 / 阴影距离同步缩放
+var _chunk_insts: Array = []
+
 func set_perf(detail_scale: float, range_factor: float, shadow_dist: float, simple_ground: float = 0.0) -> void:
 	if is_instance_valid(terrain_smat):
 		terrain_smat.set_shader_parameter("detail_dist_scale", detail_scale)
 		terrain_smat.set_shader_parameter("simple_ground", simple_ground)
 	if is_instance_valid(sun_light):
 		sun_light.directional_shadow_max_distance = shadow_dist
-	var stack: Array = [self]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		for c in n.get_children():
-			stack.append(c)
-		if n is GeometryInstance3D and n.has_meta("vis_base"):
+	for n in _chunk_insts:
+		if is_instance_valid(n):
 			n.visibility_range_end = float(n.get_meta("vis_base")) * range_factor
 
 func _emissive(color: Color, energy := 2.0) -> StandardMaterial3D:

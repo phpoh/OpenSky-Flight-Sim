@@ -300,6 +300,7 @@ const GOV_DETAIL := [1.0, 0.65, 0.4, 0.22, 0.12, 0.06]
 const GOV_RANGE := [1.0, 0.85, 0.68, 0.52, 0.4, 0.32]
 const GOV_SHADOW := [520.0, 460.0, 380.0, 300.0, 220.0, 180.0]
 const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # 简单地面模式已禁用：保画质，深档只收细纹门控/可视距离/阴影距离
+const GOV_RES := [1.0, 1.0, 1.0, 0.88, 0.72, 0.58]  # 内部渲染分辨率比：仅最深三档启用（全屏原生分辨率撑不住60时保帧率，窗口模式不触发）
 var _gov_level := 0
 var _gov_acc := 0.0
 var _gov_frames := 0
@@ -307,10 +308,12 @@ var _gov_good_windows := 0
 var _gov_checked := false
 var _gov_off := false
 var _gov_elapsed := 0.0
+var _gov_big_checked := false
 
 func _gov_apply() -> void:
 	if plane != null and plane.world != null:
 		plane.world.set_perf(GOV_DETAIL[_gov_level], GOV_RANGE[_gov_level], GOV_SHADOW[_gov_level], GOV_SIMPLE[_gov_level])
+	get_tree().root.scaling_3d_scale = GOV_RES[_gov_level]
 
 func _gov_update(delta: float) -> void:
 	if not _gov_checked:
@@ -321,10 +324,19 @@ func _gov_update(delta: float) -> void:
 	_gov_elapsed += delta
 	if _gov_elapsed < 2.0:
 		return
-	# 起飞滑跑预升档：地面高速滚动时直接拉到 2 级，覆盖前半程最卡的加速段
-	if _pb("on_ground") and _pv3("linear_velocity").length() > 50.0 and _gov_level < 2:
-		_gov_level = 2
-		_gov_apply()
+	# 大窗口（全屏原生分辨率）直接进 2 级：像素吞吐压力显著高于窗口模式，免去爬坡期的掉帧窗口；
+	# 2 级仍保持原生渲染分辨率，深档手段只在帧率持续不达标时逐级启用
+	if not _gov_big_checked:
+		_gov_big_checked = true
+		if DisplayServer.window_get_size().y >= 1300 and _gov_level < 2:
+			_gov_level = 2
+			_gov_apply()
+	# 起飞滑跑预升档：地面高速滚动时直接拉到 2 级（全屏大窗口 3 级），覆盖前半程最卡的加速段
+	if _pb("on_ground") and _pv3("linear_velocity").length() > 50.0:
+		var floor_lvl := 3 if DisplayServer.window_get_size().y >= 1300 else 2
+		if _gov_level < floor_lvl:
+			_gov_level = floor_lvl
+			_gov_apply()
 	_gov_acc += delta
 	_gov_frames += 1
 	if _gov_acc < 0.5:
