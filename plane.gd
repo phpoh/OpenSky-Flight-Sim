@@ -56,12 +56,41 @@ var mouse_yaw := 0.0
 var mouse_pitch := 0.0
 var cam_zoom := 1.0
 var mouse_freed := false
+var mouse_yaw_tgt := 0.0
+var mouse_pitch_tgt := 0.0
+var mouse_sens_scale := 1.0
+var _mouse_skip := false
+var hud: Node
 var pitch_trim := 0.0      # 升降舵配平偏角 δe_trim (rad)：负抬头 / 正低头
 var autopilot := false     # T 键一键起飞辅助
 var ap_stage := 0          # 0 推油门 / 1 抬轮 / 2 收轮收襟翼爬升 / 3 改平平飞（高度+速度保持）
 var ap_pitch_tgt := 0.0    # AP 当前俯仰姿态目标（°）
 var ap_alt_hold := 460.0   # AP 平飞段高度目标（AGL m）
 var ap_thr_int := 0.0      # AP 自动油门积分项
+var ap_ail_cmd := 0.0      # 自动降落横侧指令（副翼偏角 rad）
+var ap_side := 1.0         # 自动降落进近方向侧（+1 南侧向北 / -1 北侧向南）
+var ap_goaround := false   # 自动降落复飞标志（能量过剩时拉起重新截获）
+var ap_goaround_phase := 0 # 复飞阶段：1 直线爬升 / 2 转弯返场
+# ---- 回放系统：20Hz 记录飞行状态，P 键暂停进入回放，底部进度条拖动 ----
+const REC_RATE := 20.0
+const REC_MAX := 72000
+var rec_samples: Array = []
+var rec_clock := 0.0
+var rec_timer := 0.0
+var replay_active := false
+var replay_playing := false
+var replay_time := 0.0
+var replay_speed := 1.0
+var replay_scrubbing := false
+var _replay_saved := {}
+var _rp_ail := 0.0
+var _rp_elev := 0.0
+var _rp_rud := 0.0
+var _rp_flapv := 0.0
+var _rp_spoilv := 0.0
+var _rp_bogiet := 0.0
+var _rp_oleo := 0.0
+var _rp_steer := 0.0
 var airspeed := 0.0        # 真空速（相对空气，含风修正）m/s
 var wind_world := Vector3.ZERO
 var wind_kn := WIND_SPEED_KT
@@ -325,6 +354,12 @@ func reset_flight() -> void:
 	_n2 = 60.0
 	gear_down = true
 	gear_anim = 1.0
+	rec_samples.clear()
+	rec_clock = 0.0
+	rec_timer = 0.0
+	replay_active = false
+	replay_playing = false
+	replay_time = 0.0
 	if gear:
 		gear.visible = true
 		gear.position.y = 0.0
@@ -1774,17 +1809,21 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and mouse_look_active():
 		var mot := event as InputEventMouseMotion
-		var dx := clampf(mot.relative.x, -90.0, 90.0)
-		var dy := clampf(mot.relative.y, -90.0, 90.0)
-		var sens := 0.0026 if cam_mode == 1 else 0.0042
-		mouse_yaw -= dx * sens
-		mouse_pitch -= dy * sens
+		if _mouse_skip:
+			# 捕获鼠标后的首帧相对位移不可信（macOS 指针重置会产生大跳变），丢弃一次防视角突然跳走
+			_mouse_skip = false
+			return
+		var dx := clampf(mot.relative.x, -48.0, 48.0)
+		var dy := clampf(mot.relative.y, -48.0, 48.0)
+		var sens := (0.0014 if cam_mode == 1 else 0.0021) * mouse_sens_scale
+		mouse_yaw_tgt -= dx * sens
+		mouse_pitch_tgt -= dy * sens
 		if cam_mode == 1:
 			# 座舱内允许抬头看顶板、低头看中央操纵台
-			mouse_yaw = clampf(mouse_yaw, -1.35, 1.35)
-			mouse_pitch = clampf(mouse_pitch, -0.92, 0.80)
+			mouse_yaw_tgt = clampf(mouse_yaw_tgt, -1.35, 1.35)
+			mouse_pitch_tgt = clampf(mouse_pitch_tgt, -0.92, 0.80)
 		else:
-			mouse_pitch = clampf(mouse_pitch, -0.85, 1.15)
+			mouse_pitch_tgt = clampf(mouse_pitch_tgt, -0.85, 1.15)
 	elif event is InputEventMouseButton and event.pressed:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -1803,8 +1842,11 @@ func _input(event: InputEvent) -> void:
 			# 座舱内无论是否释放鼠标，左键直接点击瞄准/悬停的仪表按钮！
 			if cam_mode == 1 and not hovered_ctrl_id.is_empty():
 				_activate_cockpit_control(hovered_ctrl_id)
+			elif replay_active and _replay_panel_hit(mb.position):
+				pass # 回放条交互（播放/进度/退出）不重捕获鼠标
 			elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 				mouse_freed = false
+				_mouse_skip = true
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func mouse_look_active() -> bool:
@@ -1837,11 +1879,27 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			set_cam(cam_mode + 1)
 		KEY_V:
 			mouse_freed = not mouse_freed
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if mouse_freed else Input.MOUSE_MODE_CAPTURED
+			if mouse_freed:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			else:
+				_mouse_skip = true
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		KEY_R:
 			reset_flight()
 		KEY_P:
-			paused = not paused
+			toggle_replay()
+		KEY_L:
+			if running and not crashed:
+				toggle_autoland()
+		KEY_LEFT:
+			if replay_active:
+				replay_time = clampf(replay_time - 2.0, 0.0, rec_clock)
+		KEY_RIGHT:
+			if replay_active:
+				replay_time = clampf(replay_time + 2.0, 0.0, rec_clock)
+		KEY_SPACE:
+			if replay_active:
+				replay_playing = not replay_playing
 		KEY_M:
 			muted = not muted
 		KEY_X:
@@ -1870,6 +1928,8 @@ func set_cam(i: int) -> void:
 	if next != cam_mode:
 		mouse_yaw = 0.0
 		mouse_pitch = 0.0
+		mouse_yaw_tgt = 0.0
+		mouse_pitch_tgt = 0.0
 		if is_instance_valid(camera):
 			camera.fov = 68.0 if next == 1 else 62.0
 	cam_mode = next
@@ -1885,11 +1945,238 @@ func toggle_autopilot() -> void:
 	else:
 		# 取消后保留当前配平，把控制权交还玩家
 		elev_cmd = 0.0
+		ap_ail_cmd = 0.0
 		ap_pitch_tgt = 0.0
+
+## 自动导航降落（L）：从当前空中位置捕获跑道中心线，按 3° 滑翔道进近，
+## 自动放轮/放襟翼/减速、拉平接地、反推刹车滑跑，停稳后移交操纵。再按 L 或 T 取消。
+func toggle_autoland() -> void:
+	if not running or crashed or replay_active:
+		return
+	if autopilot and ap_stage >= 10:
+		autopilot = false
+		ap_ail_cmd = 0.0
+		elev_cmd = 0.0
+		ap_pitch_tgt = 0.0
+		speedbrake = false
+		return
+	if on_ground:
+		return
+	autopilot = true
+	ap_stage = 10
+	ap_goaround = false
+	ap_goaround_phase = 0
+	ap_side = 1.0 if global_position.z >= 0.0 else -1.0
+	ap_thr_int = 0.0
+	speedbrake = false
+
+## 回放：P 键循环——飞行中进入回放（暂停在记录末端并播放）→ 退出回放（冻结在退出点）→ 再按恢复飞行。
+func toggle_replay() -> void:
+	if replay_active:
+		exit_replay()
+		return
+	if paused:
+		paused = false
+		return
+	if rec_samples.size() < 40:
+		paused = true
+		return
+	_replay_saved = {
+		"pos": global_position,
+		"quat": global_basis.get_rotation_quaternion(),
+		"lin": linear_velocity,
+		"ang": angular_velocity,
+		"gear_down": gear_down,
+		"gear_anim": gear_anim,
+		"flaps_idx": flaps_idx,
+		"flaps_deg": flaps_deg,
+		"thr": thr,
+		"eng_n1": eng_n1,
+		"reverser": reverser,
+		"reverser_anim": reverser_anim,
+		"speedbrake": speedbrake,
+		"spoiler_norm": spoiler_norm,
+		"autopilot": autopilot,
+		"ap_stage": ap_stage,
+		"elev_cmd": elev_cmd,
+	}
+	replay_active = true
+	paused = true
+	replay_time = rec_clock
+	replay_playing = true
+	mouse_freed = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if hud != null and hud.has_method("flash"):
+		hud.flash("回放模式：拖动底部进度条 · 空格播放/暂停 · ←→ 快退快进 · P 退出回放")
+
+func exit_replay() -> void:
+	replay_active = false
+	replay_playing = false
+	if not _replay_saved.is_empty():
+		var sp: Vector3 = _replay_saved["pos"]
+		var sq: Quaternion = _replay_saved["quat"]
+		global_transform = Transform3D(Basis(sq), sp)
+		var sl: Vector3 = _replay_saved["lin"]
+		var sa: Vector3 = _replay_saved["ang"]
+		linear_velocity = sl
+		angular_velocity = sa
+		gear_down = bool(_replay_saved["gear_down"])
+		gear_anim = float(_replay_saved["gear_anim"])
+		flaps_idx = int(_replay_saved["flaps_idx"])
+		flaps_deg = float(_replay_saved["flaps_deg"])
+		thr = float(_replay_saved["thr"])
+		eng_n1 = float(_replay_saved["eng_n1"])
+		reverser = bool(_replay_saved["reverser"])
+		reverser_anim = float(_replay_saved["reverser_anim"])
+		speedbrake = bool(_replay_saved["speedbrake"])
+		spoiler_norm = float(_replay_saved["spoiler_norm"])
+		autopilot = bool(_replay_saved["autopilot"])
+		ap_stage = int(_replay_saved["ap_stage"])
+		elev_cmd = float(_replay_saved["elev_cmd"])
+	if hud != null and hud.has_method("flash"):
+		hud.flash("已退出回放（飞行暂停中，按 P 继续飞行）")
+
+func toggle_replay_play() -> void:
+	if replay_active:
+		replay_playing = not replay_playing
+
+func _replay_panel_hit(pos: Vector2) -> bool:
+	if hud == null:
+		return false
+	var uiv: Variant = hud.get("ui")
+	if uiv == null or not (uiv is Dictionary):
+		return false
+	var u: Dictionary = uiv
+	if not u.has("replay_panel"):
+		return false
+	var rp: PanelContainer = u["replay_panel"]
+	return rp != null and rp.visible and rp.get_global_rect().has_point(pos)
+
+func _replay_step(delta: float) -> void:
+	if replay_playing and not replay_scrubbing:
+		replay_time = minf(replay_time + delta * replay_speed, rec_clock)
+		if replay_time >= rec_clock:
+			replay_playing = false
+	_apply_replay_sample(replay_time)
+
+func _apply_replay_sample(tt: float) -> void:
+	if rec_samples.is_empty():
+		return
+	var f := clampf(tt * REC_RATE, 0.0, float(rec_samples.size() - 1))
+	var i0 := int(floor(f))
+	var i1 := mini(i0 + 1, rec_samples.size() - 1)
+	var fr := f - float(i0)
+	var a: Dictionary = rec_samples[i0]
+	var b: Dictionary = rec_samples[i1]
+	var pa: Vector3 = a["pos"]
+	var pb: Vector3 = b["pos"]
+	var qa: Quaternion = a["quat"]
+	var qb: Quaternion = b["quat"]
+	global_transform = Transform3D(Basis(qa.slerp(qb, fr)), pa.lerp(pb, fr))
+	var la: Vector3 = a["lin"]
+	var lb: Vector3 = b["lin"]
+	linear_velocity = la.lerp(lb, fr)
+	gear_anim = lerpf(float(a["gear"]), float(b["gear"]), fr)
+	flaps_deg = lerpf(float(a["flapd"]), float(b["flapd"]), fr)
+	spoiler_norm = lerpf(float(a["spoilt"]), float(b["spoilt"]), fr)
+	airspeed = lerpf(float(a["aspd"]), float(b["aspd"]), fr)
+	aoa = lerpf(float(a["aoa"]), float(b["aoa"]), fr)
+	agl = lerpf(float(a["agl"]), float(b["agl"]), fr)
+	thr = lerpf(float(a["thr"]), float(b["thr"]), fr)
+	eng_n1 = lerpf(float(a["n1"]), float(b["n1"]), fr)
+	reverser_anim = lerpf(float(a["rev"]), float(b["rev"]), fr)
+	_rp_ail = lerpf(float(a["ail"]), float(b["ail"]), fr)
+	_rp_elev = lerpf(float(a["elev"]), float(b["elev"]), fr)
+	_rp_rud = lerpf(float(a["rud"]), float(b["rud"]), fr)
+	_rp_flapv = lerpf(float(a["flapv"]), float(b["flapv"]), fr)
+	_rp_spoilv = lerpf(float(a["spoilv"]), float(b["spoilv"]), fr)
+	_rp_bogiet = lerpf(float(a["bogiet"]), float(b["bogiet"]), fr)
+	_rp_oleo = lerpf(float(a["oleo"]), float(b["oleo"]), fr)
+	_rp_steer = lerpf(float(a["steer"]), float(b["steer"]), fr)
 
 ## 一键起飞 / 平飞辅助：俯仰姿态内环（elev_cmd→升降舵）+ 分阶段飞行剖面。
 ## 旧版是开环固定杆量：抬轮后一路 30° 仰角冲到失速，永远到不了转换高度，
 ## 随后在 15° 迎角附近振荡甚至掉到跑道以下。现在每个阶段都有明确的姿态/速度目标。
+## 自动降落剖面（stage 10 门点捕获 / 11 中心线滑翔道 / 12 拉平 / 13 着陆滑跑）：
+## 横侧输出 ap_ail_cmd（由 _integrate_forces 接管副翼），纵向返回 elev_cmd（复用俯仰内环）。
+## 跑道沿 Godot Z 轴（x=0，阈 z=±1300），进近侧由激活时位置决定（南侧向北着陆 / 北侧向南）。
+func _update_autoland(delta: float, spd: float, aspd: float, alt_ap: float) -> float:
+	var fwd := -global_basis.z
+	var pitch := asin(clampf(fwd.y, -1.0, 1.0))
+	var q_rate := angular_velocity.dot(global_basis.x)
+	var p_rate := angular_velocity.dot(fwd)
+	var cur_bank := asin(clampf(-global_basis.x.y, -1.0, 1.0))
+	var pos := global_position
+	var side := ap_side
+	var dist_thr := maxf(0.0, absf(pos.z) - 1300.0)
+	var tgt_bank := 0.0
+	if ap_stage == 10:
+		var gate := Vector3(0.0, 520.0, side * 4200.0)
+		var to_g := gate - pos
+		var des_hdg := atan2(to_g.x, -to_g.z)
+		var cur_hdg := atan2(fwd.x, -fwd.z)
+		tgt_bank = clampf(wrapf(des_hdg - cur_hdg, -PI, PI) * 1.1, -0.42, 0.42)
+		var to_g2 := Vector2(to_g.x, to_g.z).length()
+		var inbound := fwd.z * side < -0.3
+		if (to_g2 < 700.0 and inbound) or (absf(pos.x) < 120.0 and side * pos.z > 1300.0 and absf(pos.z) < 4200.0 and inbound):
+			ap_stage = 11
+	else:
+		var vx_lat := global_basis.x.dot(linear_velocity)
+		tgt_bank = clampf(-pos.x * 0.0055 - vx_lat * 0.013, -0.40, 0.40)
+	ap_ail_cmd = clampf((tgt_bank - cur_bank) * 1.6 - p_rate * 0.45, -AILERON_MAX, AILERON_MAX)
+	if ap_stage <= 11:
+		var alt_gp := 15.0 + dist_thr * 0.0524
+		var alt_tgt := minf(alt_gp, 520.0)
+		var vs_lim := 14.0 if absf(alt_tgt - alt_ap) > 60.0 else 8.0
+		var vs_tgt := clampf((alt_tgt - alt_ap) * 0.22 - linear_velocity.y * 0.30, -vs_lim, vs_lim)
+		var v_tgt := clampf(74.0 + dist_thr * 0.006, 74.0, 108.0)
+		if aspd > v_tgt + 20.0:
+			vs_tgt = maxf(vs_tgt, -5.0)  # 超速时优先减速（全阻力设备），不俯冲追下滑道
+		var gamma := asin(clampf(vs_tgt / maxf(spd, 40.0), -0.25, 0.25))
+		ap_pitch_tgt = clampf(rad_to_deg(gamma + aoa), -6.0, 11.0)
+		if aspd > v_tgt:
+			ap_pitch_tgt += clampf((aspd - v_tgt) * 0.06, 0.0, 3.0)  # 超速抬姿态：以爬升率换减速，优先保速度包线
+		var v_err := v_tgt - aspd
+		ap_thr_int = clampf(ap_thr_int + v_err * delta * 0.020, -0.30, 0.60)
+		thr = move_toward(thr, clampf(0.50 + v_err * 0.09 + ap_thr_int, 0.05, 1.0), delta * 0.45)
+		eng_n1 = move_toward(eng_n1, thr, delta * 0.8)
+		# 构型计划：按距跑道入口距离分级放襟翼（增加阻力帮助减速到 VREF），近前放轮
+		if dist_thr < 3800.0 and flaps_idx < 2:
+			flaps_idx = 2
+			flaps_deg = FLAP_DEGS[flaps_idx]
+		if dist_thr < 3000.0 and flaps_idx < 4:
+			flaps_idx = 4
+			flaps_deg = FLAP_DEGS[flaps_idx]
+		if dist_thr < 3800.0:
+			gear_down = true
+		speedbrake = aspd > v_tgt + 3.0
+		if alt_ap < 22.0 and absf(pos.z) < 1050.0 and not on_ground:
+			ap_stage = 12
+	elif ap_stage == 12:
+		ap_pitch_tgt = minf(4.5 + clampf(-linear_velocity.y * 0.45, 0.0, 3.5), 8.0)
+		thr = move_toward(thr, 0.18, delta * 0.8)
+		eng_n1 = move_toward(eng_n1, thr, delta * 0.8)
+		speedbrake = false
+		if on_ground:
+			ap_stage = 13
+	else:
+		ap_pitch_tgt = -2.0
+		thr = 0.0
+		eng_n1 = move_toward(eng_n1, 0.25, delta * 0.6)
+		reverser = spd > 25.0
+		speedbrake = false
+		if spd < 12.0:
+			autopilot = false
+			ap_stage = 3
+			ap_ail_cmd = 0.0
+			reverser = false
+			if hud != null and hud.has_method("flash"):
+				hud.flash("自动降落完成，已移交操纵 · 按 P 可回看本次着陆")
+			return 0.0
+	var de := clampf((deg_to_rad(ap_pitch_tgt) - pitch) * 2.4 - q_rate * 0.85, -0.45, 0.80)
+	pitch_trim = move_toward(pitch_trim, level_trim(0.0), delta * 0.35)
+	return de
+
 func _update_autopilot(delta: float) -> void:
 	var spd := linear_velocity.length()
 	var aspd := airspeed if airspeed > 1.0 else spd
@@ -1901,6 +2188,9 @@ func _update_autopilot(delta: float) -> void:
 	var q_rate := angular_velocity.dot(global_basis.x)
 	# 姿态内环：目标姿态 → 拉/推杆量（比例 + 俯仰阻尼），限幅保留失速保护余量
 	var de_cmd := clampf((deg_to_rad(ap_pitch_tgt) - pitch) * 2.4 - q_rate * 0.85, -0.45, 0.80)
+	if ap_stage >= 10:
+		elev_cmd = _update_autoland(delta, spd, aspd, alt_ap)
+		return
 	match ap_stage:
 		0: # 起飞滑跑：TOGA 推力，升降舵回中；达到 Vr 开始抬轮
 			thr = move_toward(thr, 1.0, delta * 1.2)
@@ -1980,6 +2270,7 @@ func _physics_process(delta: float) -> void:
 	if running and not _was_running:
 		_was_running = true
 		if not mouse_freed:
+			_mouse_skip = true
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not running:
 		_was_running = false
@@ -2034,7 +2325,7 @@ func _physics_process(delta: float) -> void:
 		var q_a := angular_velocity.dot(global_basis.x)
 		elev_cmd = clampf((gamma_t + aoa - pitch_a) * 2.2 - q_a * 0.9, -0.40, 0.55)
 		pitch_trim = move_toward(pitch_trim, level_trim(0.0), delta * 0.35)
-	var key_brakes := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_B)
+	var key_brakes := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_B) or (autopilot and ap_stage >= 13)
 	if key_brakes:
 		brakes = true
 	elif Input.is_action_just_released("ui_accept"):
@@ -2133,6 +2424,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		else:
 			aileron = clampf(right.y * 0.9, -0.18, 0.18)
 	var rudder := clampf(RUDDER_MAX * yaw_in, -RUDDER_MAX, RUDDER_MAX)
+	if autopilot and ap_stage >= 10:
+		# 自动降落横侧通道接管：副翼按航迹偏差 PD，方向舵做偏航阻尼+协调
+		aileron = ap_ail_cmd
+		rudder = clampf(rudder - r_rate * 0.55, -RUDDER_MAX, RUDDER_MAX)
 	var flap_norm := flaps_deg / 30.0
 	var gear_pos := gear_anim
 
@@ -2311,6 +2606,12 @@ func _update_control_surfaces(delta: float) -> void:
 	rudder_vis = move_toward(rudder_vis, rud_target, delta * 1.9)
 	flap_vis = move_toward(flap_vis, flap_target, delta * 0.40)
 	spoiler_vis = move_toward(spoiler_vis, spoiler_target, delta * 1.1)
+	if replay_active:
+		ail_vis = _rp_ail
+		elev_vis = _rp_elev
+		rudder_vis = _rp_rud
+		flap_vis = _rp_flapv
+		spoiler_vis = _rp_spoilv
 	for i in ail_nodes.size():
 		_set_surface(ail_nodes[i], ail_axes[i], ail_vis * ail_signs[i])
 	for i in flaperon_nodes.size():
@@ -2383,6 +2684,10 @@ func _update_control_surfaces(delta: float) -> void:
 		# 波音 777 标志性 6 轮小车架离地前翘 ~13.5°，接地压平 0°，收轮时自动放平入舱
 		var tilt_tgt := 0.0 if on_ground else (deg_to_rad(13.5) * (1.0 - smoothstep(0.0, 0.45, ret_t)))
 		bogie_tilt_vis = move_toward(bogie_tilt_vis, tilt_tgt, delta * 0.85)
+		if replay_active:
+			bogie_tilt_vis = _rp_bogiet
+			oleo_comp_vis = _rp_oleo
+			nose_steer_vis = _rp_steer
 		if is_instance_valid(bogie_l_n):
 			bogie_l_n.rotation.x = bogie_tilt_vis
 			bogie_l_n.position.y = -3.839 + oleo_comp_vis
@@ -2402,6 +2707,41 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
 	vel = linear_velocity
+	# 鼠标视角平滑：目标角指数跟随，滤除事件尖峰（与回放镜头共用同一平滑）
+	var _mk := 1.0 - exp(-16.0 * delta)
+	mouse_yaw += (mouse_yaw_tgt - mouse_yaw) * _mk
+	mouse_pitch += (mouse_pitch_tgt - mouse_pitch) * _mk
+	# 回放：记录飞行状态（20Hz）或驱动回放播放，两者互斥
+	if replay_active:
+		_replay_step(delta)
+	elif running and not paused and not crashed:
+		rec_timer += delta
+		if rec_timer >= 1.0 / REC_RATE:
+			rec_timer = 0.0
+			if rec_samples.size() < REC_MAX:
+				rec_clock += 1.0 / REC_RATE
+				rec_samples.append({
+					"pos": global_position,
+					"quat": global_basis.get_rotation_quaternion(),
+					"lin": linear_velocity,
+					"gear": gear_anim,
+					"flapd": flaps_deg,
+					"spoilt": spoiler_norm,
+					"ail": ail_vis,
+					"elev": elev_vis,
+					"rud": rudder_vis,
+					"flapv": flap_vis,
+					"spoilv": spoiler_vis,
+					"bogiet": bogie_tilt_vis,
+					"oleo": oleo_comp_vis,
+					"steer": nose_steer_vis,
+					"thr": thr,
+					"n1": eng_n1,
+					"rev": reverser_anim,
+					"aspd": airspeed,
+					"aoa": aoa,
+					"agl": agl,
+				})
 	# 子帧位姿插值：让 3D 机模、座舱与相机全部按 120Hz->60Hz 精确平滑过渡，彻底告别一抖一抖
 	var vxf: Transform3D
 	if not running or paused or crashed or (_curr_xf.origin - _prev_xf.origin).length_squared() > 900.0:

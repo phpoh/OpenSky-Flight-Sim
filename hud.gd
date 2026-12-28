@@ -182,6 +182,27 @@ func _ready() -> void:
 	var svb := VBoxContainer.new()
 	sp.add_child(svb)
 	ui.status = _label("襟翼 15°  ·  起落架 DOWN", 12, Color(0.75, 0.86, 0.78), svb)
+	var land_btn := Button.new()
+	land_btn.text = "自动降落 (L)"
+	land_btn.add_theme_font_override("font", font)
+	land_btn.add_theme_font_size_override("font_size", 13)
+	land_btn.pressed.connect(func():
+		if plane != null:
+			plane.toggle_autoland())
+	svb.add_child(land_btn)
+	ui.land_btn = land_btn
+	_label("鼠标灵敏度", 11, Color(0.55, 0.64, 0.72), svb)
+	var sens := HSlider.new()
+	sens.min_value = 0.4
+	sens.max_value = 2.0
+	sens.step = 0.05
+	sens.value = 1.0
+	sens.custom_minimum_size = Vector2(180, 18)
+	sens.value_changed.connect(func(v: float):
+		if plane != null:
+			plane.mouse_sens_scale = v)
+	svb.add_child(sens)
+	ui.sens = sens
 	ui.tip = _center_label("", 21, Color(1, 0.84, 0.35), root, -360, 250, 360, 292)
 	ui.tip.visible = false
 	# 警告 / 消息
@@ -216,8 +237,8 @@ func _ready() -> void:
 	var help := _label("鼠标移动实时环视 · 滚轮缩放 · 右键/C 切换视角 · ESC 释放鼠标\n" +
 		"↑↓ 拉杆/推杆(松手自动配平保持平飞/爬升) · ←→ 滚转 · Q/E 方向舵\n" +
 		"W 加油门 / S 减油门(点按 ±9%，长按连续) · Shift 快推 · 空格/B 刹车\n" +
-		"T 一键起飞(再按取消) · F 襟翼 · G 起落架 · Z 减速板 · X 反推(地面)\n" +
-		"N 切换日落/暮色 · 0/1-6/C 视角 · V 鼠标 · R 重置 · P 暂停 · M 静音 · H 隐藏提示",
+		"T 一键起飞 / L 自动降落(再按取消) · F 襟翼 · G 起落架 · Z 减速板 · X 反推(地面)\n" +
+		"N 切换日落/暮色 · 0/1-6/C 视角 · V 鼠标 · R 重置 · P 回放(暂停+拖进度条) · M 静音 · H 隐藏提示",
 		12, Color(0.62, 0.72, 0.80), hp)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ui.cam = _label("视角：追尾", 12, Color(0.55, 0.64, 0.72), root)
@@ -250,6 +271,66 @@ func _ready() -> void:
 	_set_offsets(chint, 20, -34, 560, -12)
 	chint.visible = false
 	ui.chint = chint
+	# 回放条（P 进入回放后显示）：播放/暂停 + 进度拖动 + 时间 + 倍速 + 退出
+	var rp := _panel(root)
+	rp.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_set_offsets(rp, -340, -86, 340, -40)
+	rp.visible = false
+	ui.replay_panel = rp
+	var rh := HBoxContainer.new()
+	rh.add_theme_constant_override("separation", 8)
+	rp.add_child(rh)
+	var rp_play := Button.new()
+	rp_play.text = "暂停"
+	rp_play.custom_minimum_size = Vector2(56, 30)
+	rp_play.add_theme_font_override("font", font)
+	rp_play.add_theme_font_size_override("font_size", 13)
+	rp_play.pressed.connect(func():
+		if plane != null:
+			plane.toggle_replay_play())
+	rh.add_child(rp_play)
+	ui.rp_play = rp_play
+	ui.rp_cur = _label("0:00", 12, Color(0.75, 0.86, 0.92), rh)
+	var rp_slider := HSlider.new()
+	rp_slider.min_value = 0.0
+	rp_slider.max_value = 100.0
+	rp_slider.step = 0.01
+	rp_slider.custom_minimum_size = Vector2(300, 24)
+	rp_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rp_slider.drag_started.connect(func():
+		if plane != null:
+			plane.replay_scrubbing = true)
+	rp_slider.drag_ended.connect(func(_v: bool):
+		if plane != null:
+			plane.replay_scrubbing = false
+			plane.replay_time = rp_slider.value
+			plane.replay_playing = false)
+	rp_slider.value_changed.connect(func(v: float):
+		if plane != null and plane.replay_scrubbing:
+			plane.replay_time = v)
+	rh.add_child(rp_slider)
+	ui.rp_slider = rp_slider
+	ui.rp_tot = _label("0:00", 12, Color(0.55, 0.64, 0.72), rh)
+	var rp_speed := OptionButton.new()
+	for sname in ["0.5x", "1x", "2x", "4x"]:
+		rp_speed.add_item(sname)
+	rp_speed.selected = 1
+	rp_speed.add_theme_font_override("font", font)
+	rp_speed.add_theme_font_size_override("font_size", 12)
+	rp_speed.item_selected.connect(func(idx: int):
+		if plane != null:
+			plane.replay_speed = [0.5, 1.0, 2.0, 4.0][idx])
+	rh.add_child(rp_speed)
+	ui.rp_speed = rp_speed
+	var rp_exit := Button.new()
+	rp_exit.text = "退出回放"
+	rp_exit.custom_minimum_size = Vector2(76, 30)
+	rp_exit.add_theme_font_override("font", font)
+	rp_exit.add_theme_font_size_override("font_size", 13)
+	rp_exit.pressed.connect(func():
+		if plane != null:
+			plane.toggle_replay())
+	rh.add_child(rp_exit)
 	# 主菜单
 	menu = CenterContainer.new()
 	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -264,8 +345,8 @@ func _ready() -> void:
 	_label("鼠标移动：实时环视 / 绕飞机转视角    滚轮缩放    右键 / C 切换机位(含座舱)\n" +
 		"↑ / ↓  拉杆 / 推杆（松手后缓慢自动配平，保持平飞/爬升；非直接设定迎角）    ← / →  滚转    Q / E  方向舵\n" +
 		"W 点按加油门 / 长按连续加    S 点按减油门 / Ctrl 连续减    Shift 快速推满    空格 / B 刹车\n" +
-		"T 一键起飞辅助（油门 / 拉杆 / 收轮 / 平飞，再按取消）    F 襟翼    G 起落架\n" +
-		"0 追尾 · 1-6 外部机位 · V 释放/捕获鼠标 · ESC 释放鼠标 · 单击画面重新捕获 · R 重置 · P 暂停 · M 静音 · H 隐藏提示",
+		"T 一键起飞辅助 / L 自动导航降落（再按取消）    F 襟翼    G 起落架\n" +
+		"0 追尾 · 1-6 外部机位 · V 释放/捕获鼠标 · ESC 释放鼠标 · 单击画面重新捕获 · R 重置 · P 回放(暂停+拖进度条) · M 静音 · H 隐藏提示",
 
 		14, Color(0.75, 0.83, 0.90), vb)
 	_label("起飞：按 T 一键辅助；或 襟翼 15° · W 推满油门滑跑 · 约 280 km/h（150 kt）按 ↓ 拉起 · 离地后 G 收轮", 13, Color(1, 0.77, 0.37), vb)
@@ -280,6 +361,10 @@ func _ready() -> void:
 			on_start.call())
 	vb.add_child(btn)
 	menu.visible = true
+
+func _fmt_time(sec: float) -> String:
+	var s := int(sec)
+	return "%d:%02d" % [s / 60, s % 60]
 
 func flash(text: String) -> void:
 	ui.msg.text = text
@@ -454,7 +539,9 @@ func _process(delta: float) -> void:
 		ui.wind.text = "WIND %03d° / %.0f KT%s" % [roundi(wdir), wspd, tname]
 		var gear_s := "DOWN" if _pb("gear_down", true) else "UP"
 		var ap := _pb("autopilot")
-		var ap_s := "  ·  自动起飞" if ap else ""
+		var ap_s := ""
+		if ap:
+			ap_s = "  ·  自动降落" if int(_pv("ap_stage")) >= 10 else "  ·  自动起飞"
 		var rev_s := "  ·  REV" if _pb("reverser") else ""
 		var sp_s := "  ·  SPD BRK" if _pv("spoiler_norm") > 0.2 else ""
 		ui.status.text = "襟翼 %d°  ·  起落架 %s  ·  迎角 %.1f°%s%s%s" % [
@@ -478,6 +565,14 @@ func _process(delta: float) -> void:
 					ui.tip.text = "自动起飞：达到 VR 约 150 kt · 拉杆拉升中（再按 T 取消）"
 				2:
 					ui.tip.text = "自动起飞：已离地 · 收轮爬升中（再按 T 取消）"
+				10:
+					ui.tip.text = "自动降落：捕获进近航迹 · 加入下滑道（再按 L 取消）"
+				11:
+					ui.tip.text = "自动降落：最后进近中（再按 L 取消）"
+				12:
+					ui.tip.text = "自动降落：拉平接地中"
+				13:
+					ui.tip.text = "自动降落：着陆滑跑 · 反推刹车中"
 				_:
 					ui.tip.text = "自动起飞：已到 1500 ft · 改平巡航（高度/速度保持，再按 T 取消）"
 		else:
@@ -491,3 +586,15 @@ func _process(delta: float) -> void:
 		fps_tick = 0
 		ui.fps.text = "%d FPS" % Engine.get_frames_per_second()
 	_gov_update(delta)
+	# 回放条同步（状态在 plane，HUD 只显示并转发交互）
+	if ui.has("replay_panel"):
+		var rp: PanelContainer = ui.replay_panel
+		rp.visible = plane.replay_active
+		if plane.replay_active:
+			var sl: HSlider = ui.rp_slider
+			sl.max_value = maxf(plane.rec_clock, 0.01)
+			if not plane.replay_scrubbing:
+				sl.value = plane.replay_time
+			ui.rp_cur.text = _fmt_time(plane.replay_time)
+			ui.rp_tot.text = _fmt_time(plane.rec_clock)
+			ui.rp_play.text = "暂停" if plane.replay_playing else "播放"

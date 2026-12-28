@@ -13,6 +13,7 @@ func _ready() -> void:
 	hud = CanvasLayer.new()
 	hud.set_script(load("res://hud.gd"))
 	hud.plane = plane
+	plane.hud = hud
 	hud.on_start = func():
 		plane.running = true
 	add_child(hud)
