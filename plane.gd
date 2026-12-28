@@ -72,6 +72,8 @@ var ap_alt_hold := 460.0   # AP 平飞段高度目标（AGL m）
 var ap_thr_int := 0.0      # AP 自动油门积分项
 var ap_ail_cmd := 0.0      # 自动降落横侧指令（副翼偏角 rad）
 var ap_side := 1.0         # 自动降落进近方向侧（+1 南侧向北 / -1 北侧向南）
+var ap_cap_phase := 0      # 捕获阶段：1 出场至入口 fix / 2 瞄 FAF / 3 航向截获（对齐后才进下滑道）
+var ap_entry_u := 7500.0   # 入口 fix 沿进近轴坐标（由激活/复飞时的位置定，固定不变防目标漂移绕圈）
 var ap_goaround := false   # 自动降落复飞标志（能量过剩时拉起重新截获）
 var ap_goaround_phase := 0 # 复飞阶段：1 直线爬升 / 2 转弯返场
 # ---- 回放系统：20Hz 记录飞行状态，P 键暂停进入回放，底部进度条拖动 ----
@@ -1970,6 +1972,19 @@ func toggle_autoland() -> void:
 	ap_goaround = false
 	ap_goaround_phase = 0
 	ap_side = 1.0 if global_position.z >= 0.0 else -1.0
+	# 直入条件：横向偏差小、航向已大体对准进近方向且在入口之前——直接瞄 FAF/截获；
+	# 否则先飞出场至进近延长线远端入口 fix（程序转弯），避免侧方切入时低空大坡度赶下滑道
+	var fwd0 := -global_basis.z
+	var fxz0 := Vector3(fwd0.x, 0.0, fwd0.z)
+	var in_dot0 := 0.0
+	if fxz0.length_squared() > 0.01:
+		in_dot0 = fxz0.normalized().dot(Vector3(0.0, 0.0, -ap_side))
+	var u0 := ap_side * global_position.z
+	if absf(global_position.x) <= 600.0 and in_dot0 > 0.82 and u0 >= 1700.0:
+		ap_cap_phase = 2 if u0 >= 4600.0 else 3
+	else:
+		ap_cap_phase = 1
+	ap_entry_u = maxf(7500.0, u0)
 	ap_thr_int = 0.0
 	speedbrake = false
 
@@ -2111,38 +2126,144 @@ func _update_autoland(delta: float, spd: float, aspd: float, alt_ap: float) -> f
 	var cur_bank := asin(clampf(-global_basis.x.y, -1.0, 1.0))
 	var pos := global_position
 	var side := ap_side
-	var dist_thr := maxf(0.0, absf(pos.z) - 1300.0)
+	# 沿进近方向坐标：u>1300 在入口外（跑道轴线阈值），u∈[-1300,1300] 在跑道段内，u<-1300 已飞过对侧阈值
+	var u := side * pos.z
+	var dist_thr := maxf(u - 1300.0, 0.0)
+	var alt_gp := 15.0 + dist_thr * 0.0524
+	var fwd_xz := Vector3(fwd.x, 0.0, fwd.z)
+	var heading_err := PI
+	if fwd_xz.length_squared() > 0.01:
+		heading_err = acos(clampf(fwd_xz.normalized().dot(Vector3(0.0, 0.0, -side)), -1.0, 1.0))
+	# 未对齐（偏航道 >260m / 航向偏差过大 / 高于下滑道太多 / 低空偏中心线）时不硬着陆：
+	# 立即复飞换边重截获（保持安全高度由出场程序带回延长线），而不是继续低空追赶撞山/下海
+	if (ap_stage == 11 or (ap_stage == 10 and ap_cap_phase >= 3)) and not on_ground:
+		var missed := false
+		if u < 1500.0 and (absf(pos.x) > 260.0 or heading_err > 0.55):
+			missed = true
+		if u < 1900.0 and alt_ap > alt_gp + 110.0:
+			missed = true
+		if u < 650.0 and alt_ap > 85.0:
+			missed = true
+		if alt_ap < 35.0 and u < 1700.0 and (absf(pos.x) > 140.0 or heading_err > 0.35):
+			missed = true
+		if u < 0.0 and alt_ap > 55.0:
+			missed = true  # 已过跑道中点仍高于 55m：剩余跑道不足，复飞而非长距离飘降
+		if u < -600.0:
+			missed = true  # 已飞过跑道远端仍未接地：复飞
+		if missed:
+			ap_side = -ap_side
+			side = ap_side
+			ap_stage = 10
+			ap_cap_phase = 1
+			u = side * pos.z
+			ap_entry_u = maxf(7500.0, u)
+			dist_thr = maxf(u - 1300.0, 0.0)
+			alt_gp = 15.0 + dist_thr * 0.0524
+			if fwd_xz.length_squared() > 0.01:
+				heading_err = acos(clampf(fwd_xz.normalized().dot(Vector3(0.0, 0.0, -side)), -1.0, 1.0))
+	# 导航目标（航线地形规划用）：出场->入口 fix；截获->FAF/加入点；航向截获->跑道入口
+	var nav_tgt := Vector3(0.0, pos.y, side * 1300.0)
+	if ap_stage == 10 and ap_cap_phase == 1:
+		nav_tgt = Vector3(0.0, pos.y, side * ap_entry_u)
+	elif ap_stage == 10 and ap_cap_phase == 2:
+		nav_tgt = Vector3(0.0, pos.y, side * (4200.0 if u > 3400.0 else 2000.0))
+	# 航线地形净空：当前航向多点前视 + 到导航目标的航线采样取最高地形，目标高度不得低于其+净空——
+	# 山地上空先爬升保离地高度，回到平坦走廊（机场岛/海面）后才沿下滑道下降（净空随阶段/距离收窄）
+	var terr_clear := clampf(dist_thr * 0.03, 8.0, 60.0)
+	if ap_stage == 10:
+		if ap_cap_phase == 1:
+			terr_clear = 280.0
+		elif ap_cap_phase == 2:
+			terr_clear = clampf(dist_thr * 0.03, 20.0, 140.0)
+	var terr_h := -999.0
+	var terr_route_h := -999.0
+	if world != null:
+		if fwd_xz.length_squared() > 0.01:
+			var ahead_dir0 := fwd_xz.normalized()
+			var looks0 := [1200.0, 2400.0, 3600.0] if ap_stage == 10 else [800.0, 1600.0, 2400.0]
+			for ld0: float in looks0:
+				var ahead_pt0: Vector3 = pos + ahead_dir0 * ld0
+				terr_h = maxf(terr_h, world.height_at(ahead_pt0.x, ahead_pt0.z) - 12.0)
+		for fr0: float in [0.25, 0.5, 0.75, 1.0]:
+			var rp0: Vector3 = pos.lerp(nav_tgt, fr0)
+			terr_route_h = maxf(terr_route_h, world.height_at(rp0.x, rp0.z) - 12.0)
+		terr_h = maxf(terr_h, terr_route_h)
+	var terr_floor := terr_h + terr_clear
 	var tgt_bank := 0.0
 	if ap_stage == 10:
-		var gate := Vector3(0.0, 520.0, side * 4200.0)
-		var to_g := gate - pos
-		var des_hdg := atan2(to_g.x, -to_g.z)
+		# 三阶段捕获：出场至入口 fix（远端延长线）-> 瞄 FAF -> 航向截获中心线；对齐且高度贴近下滑道才进最后进近。
+		# 全程按航线地形净空保高度（见下方 alt_tgt），不再因地形告警停转直飞、也不低空赶下滑道。
 		var cur_hdg := atan2(fwd.x, -fwd.z)
-		tgt_bank = clampf(wrapf(des_hdg - cur_hdg, -PI, PI) * 1.1, -0.42, 0.42)
-		var to_g2 := Vector2(to_g.x, to_g.z).length()
-		var inbound := fwd.z * side < -0.3
-		if (to_g2 < 700.0 and inbound) or (absf(pos.x) < 120.0 and side * pos.z > 1300.0 and absf(pos.z) < 4200.0 and inbound):
-			ap_stage = 11
+		var des_hdg := cur_hdg
+		var bank_cap := 0.55
+		if ap_cap_phase == 1:
+			bank_cap = 0.55
+			var entry_pt := Vector3(0.0, pos.y, side * ap_entry_u)
+			var to_e := entry_pt - pos
+			des_hdg = atan2(to_e.x, -to_e.z)
+			if Vector2(to_e.x, to_e.z).length() < 900.0:
+				ap_cap_phase = 2
+		elif ap_cap_phase == 2:
+			bank_cap = 0.55
+			var gate := Vector3(0.0, pos.y, side * (4200.0 if u > 3400.0 else 2000.0))
+			var to_g := gate - pos
+			des_hdg = atan2(to_g.x, -to_g.z)
+			if Vector2(to_g.x, to_g.z).length() < 800.0:
+				ap_cap_phase = 3
+		else:
+			bank_cap = 0.65
+			# 航向截获：期望航向 = 进近方向 + 按横向偏差偏置（偏差大时斜切入、接近中心线时回正）
+			var ca := clampf(-pos.x * 0.0008, -0.9, 0.9)
+			var dir3 := Vector3(sin(ca), 0.0, -side * cos(ca))
+			des_hdg = atan2(dir3.x, -dir3.z)
+			if u > 1100.0 and u < 4600.0 and absf(pos.x) < 200.0 and heading_err < 0.40 and alt_ap <= alt_gp + 45.0:
+				ap_stage = 11
+		tgt_bank = clampf(wrapf(des_hdg - cur_hdg, -PI, PI) * 1.3, -bank_cap, bank_cap)
 	else:
 		var vx_lat := global_basis.x.dot(linear_velocity)
-		tgt_bank = clampf(-pos.x * 0.0055 - vx_lat * 0.013, -0.40, 0.40)
+		# 横向位置项须按迎面进近方向反号（北侧向南时右转=\u897f转，世界系 x 方向相反）；速度项在机体系内两向一致
+		var kp_lat := 0.0055 + 0.004 * clampf(dist_thr / 3000.0, 0.0, 1.0)  # 远距强对中、近地柔和（避免接地前摆头）
+		tgt_bank = clampf(-side * pos.x * kp_lat - vx_lat * 0.013, -0.40, 0.40)
 	ap_ail_cmd = clampf((tgt_bank - cur_bank) * 1.6 - p_rate * 0.45, -AILERON_MAX, AILERON_MAX)
 	if ap_stage <= 11:
-		var alt_gp := 15.0 + dist_thr * 0.0524
-		var alt_tgt := minf(alt_gp, 520.0)
-		var vs_lim := 14.0 if absf(alt_tgt - alt_ap) > 60.0 else 8.0
-		var vs_tgt := clampf((alt_tgt - alt_ap) * 0.22 - linear_velocity.y * 0.30, -vs_lim, vs_lim)
+		# 目标高度：捕获各阶段在下滑道上方留不同余量（出场高、截获段贴近），且一律不低于航线地形净空下限
+		var alt_base := alt_gp
 		var v_tgt := clampf(74.0 + dist_thr * 0.006, 74.0, 108.0)
+		if ap_stage == 10:
+			if ap_cap_phase == 1:
+				alt_base = 520.0  # 出场程序保持捕获高度（不按瞬时纵距追下滑道，防转弯中目标高度骤降俯冲冲过头）
+				v_tgt = clampf(95.0 + dist_thr * 0.004, 95.0, 115.0)
+			elif ap_cap_phase == 2:
+				alt_base = alt_gp + 60.0
+				if heading_err > 0.9:
+					alt_base = maxf(alt_base, 500.0)  # 入口 180° 转弯完成前保持捕获高度，不在大坡度转弯中下降
+				v_tgt = clampf(82.0 + dist_thr * 0.006, 82.0, 105.0)
+			else:
+				alt_base = alt_gp + 20.0  # 与最后进近目标接近，避免切换阶段时高度目标阶跃导致俯仰突变冲过头
+		var alt_tgt := maxf(alt_base, terr_floor)
+		var vs_lim := 14.0 if absf(alt_tgt - alt_ap) > 90.0 else 6.0
+		var vs_tgt := clampf((alt_tgt - alt_ap) * 0.22 - linear_velocity.y * 0.30, -vs_lim, vs_lim)
 		if aspd > v_tgt + 20.0:
 			vs_tgt = maxf(vs_tgt, -5.0)  # 超速时优先减速（全阻力设备），不俯冲追下滑道
+		if alt_ap > alt_gp + 40.0 and alt_tgt <= alt_gp + 1.0:
+			# 高于下滑道时不俯冲追赶（防提前接地短着陆）；距入口远时允许稍快收敛，近前仍不陡降
+			vs_tgt = maxf(vs_tgt, -5.0 if dist_thr > 1500.0 else -4.0)
+		if absf(cur_bank) > 0.35:
+			vs_tgt = maxf(vs_tgt, -2.0)  # 大坡度转弯中不下降（升力垂直分量减小会额外掉高）
 		var gamma := asin(clampf(vs_tgt / maxf(spd, 40.0), -0.25, 0.25))
-		ap_pitch_tgt = clampf(rad_to_deg(gamma + aoa), -6.0, 11.0)
+		var aoa_eff := aoa / maxf(cos(cur_bank), 0.55)  # 转弯载荷因数补偿迎角，姿态目标相应抬高
+		ap_pitch_tgt = clampf(rad_to_deg(gamma + aoa_eff), -6.0, 11.0)
 		if aspd > v_tgt:
 			ap_pitch_tgt += clampf((aspd - v_tgt) * 0.06, 0.0, 3.0)  # 超速抬姿态：以爬升率换减速，优先保速度包线
 		var v_err := v_tgt - aspd
 		ap_thr_int = clampf(ap_thr_int + v_err * delta * 0.020, -0.30, 0.60)
 		thr = move_toward(thr, clampf(0.50 + v_err * 0.09 + ap_thr_int, 0.05, 1.0), delta * 0.45)
 		eng_n1 = move_toward(eng_n1, thr, delta * 0.8)
+		# 迫近地形（地形高 +25m 内且不在短 final）时优先爬升脱离（姿态抬升 + 大油门）
+		if alt_ap < terr_route_h + 25.0 and dist_thr > 300.0 and (ap_stage == 10 or dist_thr > 1200.0):
+			ap_pitch_tgt = maxf(ap_pitch_tgt, 9.0)
+			thr = move_toward(thr, 0.85, delta * 0.8)
+			eng_n1 = move_toward(eng_n1, thr, delta * 0.8)
 		# 构型计划：按距跑道入口距离分级放襟翼（增加阻力帮助减速到 VREF），近前放轮
 		if dist_thr < 3800.0 and flaps_idx < 2:
 			flaps_idx = 2
@@ -2152,9 +2273,13 @@ func _update_autoland(delta: float, spd: float, aspd: float, alt_ap: float) -> f
 			flaps_deg = FLAP_DEGS[flaps_idx]
 		if dist_thr < 3800.0:
 			gear_down = true
-		speedbrake = aspd > v_tgt + 3.0
-		if alt_ap < 22.0 and absf(pos.z) < 1050.0 and not on_ground:
+		speedbrake = aspd > v_tgt + 3.0 and not (ap_stage == 10 and alt_ap < terr_floor + 80.0)
+		if linear_velocity.y < -8.0 and ap_stage == 10:
+			speedbrake = false  # 捕获段下沉率过大时收起减速板：升力损失会加剧掉高，先恢复升力（最后进近段不收，避免超速）
+		if alt_ap < 22.0 and u < 1600.0 and u > -1400.0 and absf(pos.x) < 120.0 and heading_err < 0.35 and not on_ground:
 			ap_stage = 12
+		if on_ground:
+			ap_stage = 13  # 已接地（哪怕在拉平前）：直接进滑跑段，用地面转向保持中心线，不再按空中进近逻辑跑偏
 	elif ap_stage == 12:
 		ap_pitch_tgt = minf(4.5 + clampf(-linear_velocity.y * 0.45, 0.0, 3.5), 8.0)
 		thr = move_toward(thr, 0.18, delta * 0.8)
@@ -2176,7 +2301,7 @@ func _update_autoland(delta: float, spd: float, aspd: float, alt_ap: float) -> f
 			if hud != null and hud.has_method("flash"):
 				hud.flash(Loc.t("flash_land_done"))
 			return 0.0
-	var de := clampf((deg_to_rad(ap_pitch_tgt) - pitch) * 2.4 - q_rate * 0.85, -0.45, 0.80)
+	var de := clampf((deg_to_rad(ap_pitch_tgt) - pitch) * 3.2 - q_rate * 1.4, -0.45, 1.0)
 	pitch_trim = move_toward(pitch_trim, level_trim(0.0), delta * 0.35)
 	return de
 
@@ -2431,6 +2556,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		# 自动降落横侧通道接管：副翼按航迹偏差 PD，方向舵做偏航阻尼+协调
 		aileron = ap_ail_cmd
 		rudder = clampf(rudder - r_rate * 0.55, -RUDDER_MAX, RUDDER_MAX)
+		if on_ground and ap_stage >= 11:
+			# 着陆滑跑中心线保持：按世界系横向偏差/漂移给方向舵回正力矩（南北进近方向自动适配）
+			rudder = clampf(ap_side * (xf.origin.x * 0.006 + v.x * 0.008), -RUDDER_MAX, RUDDER_MAX)
 	var flap_norm := flaps_deg / 30.0
 	var gear_pos := gear_anim
 
@@ -2560,7 +2688,11 @@ func _apply_gear(state: PhysicsDirectBodyState3D, xf: Transform3D, b: Basis, fwd
 		# 柔和的地面扶正/转向辅助（仅在地面对齐姿态，不再像磁铁吸住）
 		state.apply_torque(fwd * right.y * 1.5e7)
 		var steer := clampf(1.15 - speed / 50.0, 0.2, 1.0)
-		state.apply_torque(up * (float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))) * 3.4e7 * steer)
+		var yaw_cmd := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
+		if autopilot and ap_stage >= 11:
+			# 自动滑跑前轮转弯：向中心线回正（Q=左转力矩方向，迎面进近自动反号）+ 偏航率阻尼防过冲
+			yaw_cmd = ap_side * clampf(origin.x * 0.006 + v.x * 0.012, -0.8, 0.8) - ang.dot(up) * 1.2
+		state.apply_torque(up * yaw_cmd * 3.4e7 * steer)
 		if (not gear_down or absf(right.y) > 0.75) and not was_on_ground and speed > 28.0:
 			hard = true
 	if hard:
