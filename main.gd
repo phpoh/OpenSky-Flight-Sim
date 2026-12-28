@@ -6,6 +6,7 @@ var plane: FlightPlane
 var hud
 
 func _ready() -> void:
+	Loc.load_lang()
 	world = FlightWorld.new()
 	add_child(world)
 	plane = FlightPlane.new()

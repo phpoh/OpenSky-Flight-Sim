@@ -148,10 +148,10 @@ func _ready() -> void:
 	root.add_child(tl)
 	ui.tl = tl
 	for spec in [
-		["空速 IAS", "000", " kt", "spd"],
-		["高度 ALT", "00000", " ft", "alt"],
-		["升降率 VS", "+0", " ft/min", "vs"],
-		["航向 HDG", "000", " °", "hdg"]
+		[Loc.t("hdr_spd"), "000", " kt", "spd"],
+		[Loc.t("hdr_alt"), "00000", " ft", "alt"],
+		[Loc.t("hdr_vs"), "+0", " ft/min", "vs"],
+		[Loc.t("hdr_hdg"), "000", " °", "hdg"]
 	]:
 		var p := _panel(tl)
 		var vb := VBoxContainer.new()
@@ -169,7 +169,7 @@ func _ready() -> void:
 	var tvb := VBoxContainer.new()
 	tvb.custom_minimum_size = Vector2(200, 0)
 	tp.add_child(tvb)
-	ui.thr_l = _label("油门 0%   N1 30%", 11, Color(0.55, 0.64, 0.72), tvb)
+	ui.thr_l = _label(Loc.t("thr_init"), 11, Color(0.55, 0.64, 0.72), tvb)
 	var bar := ProgressBar.new()
 	bar.max_value = 100
 	bar.custom_minimum_size = Vector2(0, 10)
@@ -181,9 +181,9 @@ func _ready() -> void:
 	ui.sp = sp
 	var svb := VBoxContainer.new()
 	sp.add_child(svb)
-	ui.status = _label("襟翼 15°  ·  起落架 DOWN", 12, Color(0.75, 0.86, 0.78), svb)
+	ui.status = _label(Loc.t("status_init"), 12, Color(0.75, 0.86, 0.78), svb)
 	var land_btn := Button.new()
-	land_btn.text = "自动降落 (L)"
+	land_btn.text = Loc.t("btn_land")
 	land_btn.add_theme_font_override("font", font)
 	land_btn.add_theme_font_size_override("font_size", 13)
 	land_btn.pressed.connect(func():
@@ -191,7 +191,7 @@ func _ready() -> void:
 			plane.toggle_autoland())
 	svb.add_child(land_btn)
 	ui.land_btn = land_btn
-	_label("鼠标灵敏度", 11, Color(0.55, 0.64, 0.72), svb)
+	_label(Loc.t("sens_label"), 11, Color(0.55, 0.64, 0.72), svb)
 	var sens := HSlider.new()
 	sens.min_value = 0.4
 	sens.max_value = 2.0
@@ -206,7 +206,7 @@ func _ready() -> void:
 	ui.tip = _center_label("", 21, Color(1, 0.84, 0.35), root, -360, 250, 360, 292)
 	ui.tip.visible = false
 	# 警告 / 消息
-	ui.warn = _center_label("STALL 失速", 26, Color(1, 0.37, 0.34), root, -300, 120, 300, 168)
+	ui.warn = _center_label(Loc.t("warn_init"), 26, Color(1, 0.37, 0.34), root, -300, 120, 300, 168)
 	ui.warn.visible = false
 	ui.msg = _center_label("", 17, Color(1, 0.77, 0.37), root, -320, 196, 320, 238)
 	ui.msg.visible = false
@@ -223,7 +223,7 @@ func _ready() -> void:
 	var fvb := VBoxContainer.new()
 	fvb.add_theme_constant_override("separation", 3)
 	fp.add_child(fvb)
-	_label("FLIGHT DATA · 飞行数据", 11, Color(0.5, 0.83, 1), fvb)
+	_label(Loc.t("fp_title"), 11, Color(0.5, 0.83, 1), fvb)
 	ui.gload = _label("G  +1.0", 13, Color(0.75, 0.86, 0.78), fvb)
 	ui.aoa2 = _label("AoA 0.0°   δe Trim +0.0°", 11, Color(0.62, 0.72, 0.80), fvb)
 	ui.n2 = _label("N2 60.0%   EGT 480°C", 11, Color(0.62, 0.72, 0.80), fvb)
@@ -234,14 +234,9 @@ func _ready() -> void:
 	# 收窄到 PFD 屏左侧，避免遮住仪表
 	_set_offsets(hp, 20, -250, 310, -20)
 	ui.hp = hp
-	var help := _label("鼠标移动实时环视 · 滚轮缩放 · 右键/C 切换视角 · ESC 释放鼠标\n" +
-		"↑↓ 拉杆/推杆(松手自动配平保持平飞/爬升) · ←→ 滚转 · Q/E 方向舵\n" +
-		"W 加油门 / S 减油门(点按 ±9%，长按连续) · Shift 快推 · 空格/B 刹车\n" +
-		"T 一键起飞 / L 自动降落(再按取消) · F 襟翼 · G 起落架 · Z 减速板 · X 反推(地面)\n" +
-		"N 切换日落/暮色 · 0/1-6/C 视角 · V 鼠标 · R 重置 · P 回放(暂停+拖进度条) · M 静音 · H 隐藏提示",
-		12, Color(0.62, 0.72, 0.80), hp)
+	var help := _label(Loc.t("help_panel"), 12, Color(0.62, 0.72, 0.80), hp)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ui.cam = _label("视角：追尾", 12, Color(0.55, 0.64, 0.72), root)
+	ui.cam = _label(Loc.t("cam_prefix") + Loc.t("view_0"), 12, Color(0.55, 0.64, 0.72), root)
 	ui.cam.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_set_offsets(ui.cam, -200, -48, -20, -20)
 	ui.cam.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -266,7 +261,7 @@ func _ready() -> void:
 	ctip_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui.ctip_p = ctip_p
 	ui.ctip_l = ctip_l
-	var chint := _label("座舱交互：瞄准或按 V 释放光标，左键点击 MCP / 起落架 / 襟翼 / 顶板灯光开关", 11, Color(0.70, 0.80, 0.88, 0.78), root)
+	var chint := _label(Loc.t("chint"), 11, Color(0.70, 0.80, 0.88, 0.78), root)
 	chint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_set_offsets(chint, 20, -34, 560, -12)
 	chint.visible = false
@@ -281,7 +276,7 @@ func _ready() -> void:
 	rh.add_theme_constant_override("separation", 8)
 	rp.add_child(rh)
 	var rp_play := Button.new()
-	rp_play.text = "暂停"
+	rp_play.text = Loc.t("rp_pause")
 	rp_play.custom_minimum_size = Vector2(56, 30)
 	rp_play.add_theme_font_override("font", font)
 	rp_play.add_theme_font_size_override("font_size", 13)
@@ -323,7 +318,7 @@ func _ready() -> void:
 	rh.add_child(rp_speed)
 	ui.rp_speed = rp_speed
 	var rp_exit := Button.new()
-	rp_exit.text = "退出回放"
+	rp_exit.text = Loc.t("rp_exit")
 	rp_exit.custom_minimum_size = Vector2(76, 30)
 	rp_exit.add_theme_font_override("font", font)
 	rp_exit.add_theme_font_size_override("font_size", 13)
@@ -339,19 +334,37 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
 	card.add_child(vb)
+	# 语言选择（进入游戏时可选，中/英自适应命名按钮，选择会持久化）
+	var lang_row := HBoxContainer.new()
+	lang_row.add_theme_constant_override("separation", 10)
+	vb.add_child(lang_row)
+	var zh_btn := Button.new()
+	zh_btn.text = "中文"
+	zh_btn.custom_minimum_size = Vector2(110, 34)
+	zh_btn.add_theme_font_override("font", font)
+	zh_btn.add_theme_font_size_override("font_size", 15)
+	zh_btn.disabled = Loc.lang == "zh"
+	zh_btn.pressed.connect(func():
+		Loc.set_lang("zh")
+		get_tree().reload_current_scene())
+	lang_row.add_child(zh_btn)
+	var en_btn := Button.new()
+	en_btn.text = "English"
+	en_btn.custom_minimum_size = Vector2(110, 34)
+	en_btn.add_theme_font_override("font", font)
+	en_btn.add_theme_font_size_override("font_size", 15)
+	en_btn.disabled = Loc.lang == "en"
+	en_btn.pressed.connect(func():
+		Loc.set_lang("en")
+		get_tree().reload_current_scene())
+	lang_row.add_child(en_btn)
 	_label("FLIGHT SIMULATOR · GODOT ENGINE", 12, Color(0.5, 0.83, 1), vb)
-	_label("模拟飞行 3D", 40, Color(0.86, 0.91, 0.95), vb)
-	_label("Boeing 777-300ER · 国泰航空 Cathay Pacific · 香港赤鱲角 (VHHH) 真实卫星地景 & 6-DOF 仿真", 14, Color(0.55, 0.64, 0.72), vb)
-	_label("鼠标移动：实时环视 / 绕飞机转视角    滚轮缩放    右键 / C 切换机位(含座舱)\n" +
-		"↑ / ↓  拉杆 / 推杆（松手后缓慢自动配平，保持平飞/爬升；非直接设定迎角）    ← / →  滚转    Q / E  方向舵\n" +
-		"W 点按加油门 / 长按连续加    S 点按减油门 / Ctrl 连续减    Shift 快速推满    空格 / B 刹车\n" +
-		"T 一键起飞辅助 / L 自动导航降落（再按取消）    F 襟翼    G 起落架\n" +
-		"0 追尾 · 1-6 外部机位 · V 释放/捕获鼠标 · ESC 释放鼠标 · 单击画面重新捕获 · R 重置 · P 回放(暂停+拖进度条) · M 静音 · H 隐藏提示",
-
-		14, Color(0.75, 0.83, 0.90), vb)
-	_label("起飞：按 T 一键辅助；或 襟翼 15° · W 推满油门滑跑 · 约 280 km/h（150 kt）按 ↓ 拉起 · 离地后 G 收轮", 13, Color(1, 0.77, 0.37), vb)
+	_label(Loc.t("menu_title"), 40, Color(0.86, 0.91, 0.95), vb)
+	_label(Loc.t("menu_sub"), 14, Color(0.55, 0.64, 0.72), vb)
+	_label(Loc.t("menu_help"), 14, Color(0.55, 0.64, 0.72), vb)
+	_label(Loc.t("menu_tip"), 13, Color(1, 0.77, 0.37), vb)
 	var btn := Button.new()
-	btn.text = "开  始  飞  行"
+	btn.text = Loc.t("btn_start")
 	btn.custom_minimum_size = Vector2(380, 52)
 	btn.add_theme_font_override("font", font)
 	btn.add_theme_font_size_override("font_size", 20)
@@ -457,7 +470,7 @@ func _process(delta: float) -> void:
 		ui.reticle.visible = in_ck and not _pb("mouse_freed")
 		ui.chint.visible = in_ck and help_visible
 		if not hlabel.is_empty():
-			ui.ctip_l.text = "左键点击  ·  " + hlabel
+			ui.ctip_l.text = Loc.t("click_prefix") + hlabel
 			ui.ctip_p.visible = true
 			ui.reticle.add_theme_color_override("font_color", Color(0.25, 1.0, 0.55, 0.95))
 		else:
@@ -503,7 +516,7 @@ func _process(delta: float) -> void:
 		var thr := clampf(_pv("thr"), 0.0, 1.0)
 		var rev := _pb("reverser")
 		ui.thr.value = (72.0 if rev else thr * 100.0)
-		ui.thr_l.text = ("反推 REV   N1 %d%%" % roundi(_n1_disp() * 100)) if rev else ("油门 %d%%   N1 %d%%" % [roundi(thr * 100), roundi(_n1_disp() * 100)])
+		ui.thr_l.text = (Loc.t("thr_rev_fmt") % roundi(_n1_disp() * 100)) if rev else (Loc.t("thr_fmt") % [roundi(thr * 100), roundi(_n1_disp() * 100)])
 		# 视角名（常量可能无法通过 get() 读取，保留本地表兜底）
 		var cam := int(_pv("cam_mode"))
 		# 座舱视角：仪表都画在三块 PFD/ND/ENG 屏上，隐藏会遮挡仪表的平面 HUD 面板
@@ -513,13 +526,7 @@ func _process(delta: float) -> void:
 				ui[key].visible = not cockpit
 		if ui.has("hp"):
 			ui.hp.visible = help_visible and not cockpit
-		var names = null
-		if plane != null:
-			names = plane.get("VIEW_NAMES")
-		if names is Array and cam >= 0 and cam < names.size():
-			ui.cam.text = "视角：" + String(names[cam])
-		else:
-			ui.cam.text = "视角：" + VIEW_NAMES[clampi(cam, 0, VIEW_NAMES.size() - 1)]
+		ui.cam.text = Loc.t("cam_prefix") + Loc.t("view_%d" % clampi(cam, 0, 8))
 		# 飞行数据
 		var mach_v := float(fm.mach) if fm != null else 0.0
 		var fuel_t := (float(fm.fuel_kg) / 1000.0) if fm != null else 48.0
@@ -535,16 +542,16 @@ func _process(delta: float) -> void:
 		var wspd := _pv("wind_kn", 7.0)
 		var tname := ""
 		if plane != null and plane.world != null:
-			tname = "  ·  " + FlightWorld.TIME_MODE_NAMES[plane.world.time_mode]
+			tname = "  ·  " + plane.world.time_mode_name()
 		ui.wind.text = "WIND %03d° / %.0f KT%s" % [roundi(wdir), wspd, tname]
 		var gear_s := "DOWN" if _pb("gear_down", true) else "UP"
 		var ap := _pb("autopilot")
 		var ap_s := ""
 		if ap:
-			ap_s = "  ·  自动降落" if int(_pv("ap_stage")) >= 10 else "  ·  自动起飞"
+			ap_s = Loc.t("ap_land") if int(_pv("ap_stage")) >= 10 else Loc.t("ap_takeoff")
 		var rev_s := "  ·  REV" if _pb("reverser") else ""
 		var sp_s := "  ·  SPD BRK" if _pv("spoiler_norm") > 0.2 else ""
-		ui.status.text = "襟翼 %d°  ·  起落架 %s  ·  迎角 %.1f°%s%s%s" % [
+		ui.status.text = Loc.t("status_fmt") % [
 			roundi(_pv("flaps_deg")), gear_s, rad_to_deg(_pv("aoa")), sp_s, rev_s, ap_s]
 		if _pv("landing_msg_t") > 0.0 and msg_t <= 0.0:
 			var lgrade := String(plane.get("landing_grade"))
@@ -554,33 +561,33 @@ func _process(delta: float) -> void:
 		var stall := _pb("running") and speed > 8.0 and not _pb("on_ground") and aoa > _stall_aoa()
 		ui.warn.visible = stall
 		if stall:
-			ui.warn.text = "STALL 失速 · AoA %.1f°" % rad_to_deg(aoa)
+			ui.warn.text = Loc.t("stall_fmt") % rad_to_deg(aoa)
 		var spd_kmh := speed * 3.6
 		if ap:
 			ui.tip.visible = _pb("running") and not _pb("crashed")
 			match int(_pv("ap_stage")):
 				0:
-					ui.tip.text = "自动起飞：油门推满 · 滑跑加速中（再按 T 取消）"
+					ui.tip.text = Loc.t("tip_to_0")
 				1:
-					ui.tip.text = "自动起飞：达到 VR 约 150 kt · 拉杆拉升中（再按 T 取消）"
+					ui.tip.text = Loc.t("tip_to_1")
 				2:
-					ui.tip.text = "自动起飞：已离地 · 收轮爬升中（再按 T 取消）"
+					ui.tip.text = Loc.t("tip_to_2")
 				10:
-					ui.tip.text = "自动降落：捕获进近航迹 · 加入下滑道（再按 L 取消）"
+					ui.tip.text = Loc.t("tip_ld10")
 				11:
-					ui.tip.text = "自动降落：最后进近中（再按 L 取消）"
+					ui.tip.text = Loc.t("tip_ld11")
 				12:
-					ui.tip.text = "自动降落：拉平接地中"
+					ui.tip.text = Loc.t("tip_ld12")
 				13:
-					ui.tip.text = "自动降落：着陆滑跑 · 反推刹车中"
+					ui.tip.text = Loc.t("tip_ld13")
 				_:
-					ui.tip.text = "自动起飞：已到 1500 ft · 改平巡航（高度/速度保持，再按 T 取消）"
+					ui.tip.text = Loc.t("tip_to_3")
 		else:
 			ui.tip.visible = _pb("running") and _pb("on_ground") and _pv("eng_n1") > 0.5 and spd_kmh > 250.0 and spd_kmh < 320.0
-			ui.tip.text = "VR ≈ 280 km/h（150 kt）· 按 ↓ 拉杆（松手自动配平保持爬升）"
+			ui.tip.text = Loc.t("tip_vr")
 		var crashed := _pb("crashed")
 		if crashed and not _was_crashed:
-			flash("重着陆 / 结构损毁 · 按 R 重置")
+			flash(Loc.t("flash_crash"))
 		_was_crashed = crashed
 	if fps_tick > 0.5:
 		fps_tick = 0
@@ -597,4 +604,4 @@ func _process(delta: float) -> void:
 				sl.value = plane.replay_time
 			ui.rp_cur.text = _fmt_time(plane.replay_time)
 			ui.rp_tot.text = _fmt_time(plane.rec_clock)
-			ui.rp_play.text = "暂停" if plane.replay_playing else "播放"
+			ui.rp_play.text = Loc.t("rp_pause") if plane.replay_playing else Loc.t("rp_play")

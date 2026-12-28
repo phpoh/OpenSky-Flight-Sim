@@ -285,7 +285,7 @@ func _draw_pfd_modes(ap: bool, stage: int, vs_fpm: float, stall: bool) -> void:
 		x += w + 8.0
 	if stall:
 		_box(Rect2(392, 6, 114, 28), Color(0.28, 0.0, 0.0, 0.92), C_RED, 2.0)
-		_textc(449, 26, "STALL 失速", 16, C_RED)
+		_textc(449, 26, Loc.t("stall_short"), 16, C_RED)
 	elif _bool("crashed"):
 		_box(Rect2(432, 6, 74, 28), Color(0.28, 0.0, 0.0, 0.92), C_RED, 2.0)
 		_textc(469, 26, "CRASH", 16, C_RED)

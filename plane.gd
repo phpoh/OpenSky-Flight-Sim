@@ -4,7 +4,10 @@ extends RigidBody3D
 
 const FM = preload("res://flight_model.gd")
 # 质量/惯量/单发推力统一取自 FlightModel（专业 FDM 参数源）
-const VIEW_NAMES := ["追尾", "座舱", "翼下", "外部·前", "外部·后", "外部·左", "外部·右", "外部·上", "外部·下"]
+const VIEW_COUNT := 9
+
+func get_view_names() -> Array:
+	return [Loc.t("view_0"), Loc.t("view_1"), Loc.t("view_2"), Loc.t("view_3"), Loc.t("view_4"), Loc.t("view_5"), Loc.t("view_6"), Loc.t("view_7"), Loc.t("view_8")]
 const SPAWN_POS := Vector3(0, 17.3, 700)
 const FLAP_DEGS := [0.0, 5.0, 15.0, 25.0, 30.0]
 # 升降舵：δe<0 抬头（FM.CM_DE = -1.3，δe 正产生低头力矩）
@@ -1520,27 +1523,27 @@ func _build_cockpit_buttons(cockpit: Node3D) -> void:
 	cockpit_ctrls.clear()
 	# 规格：[id, 中文名称, cockpit局部坐标(相对CKPT_ORIGIN), 命中半径m, LED尺寸Vector3, 样式("mcp"/"lever"/"oh"/"warn")]
 	var specs := [
-		["ap_engage",  "A/P 自动起飞/巡航",    Vector3(-0.141, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
-		["ap_diseng",  "A/P DISENG 断开自动",  Vector3(-0.103, 0.536, -1.806), 0.034, Vector3(0.032, 0.004, 0.004), "warn"],
-		["hdg_hold",   "HDG HOLD 航向保持",    Vector3(-0.062, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
-		["alt_hold",   "ALT HOLD 高度保持",    Vector3( 0.082, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
-		["toga_btn",   "TO/GA 起飞推力",       Vector3(-0.232, 0.569, -1.812), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
-		["at_idle",    "A/T 慢车/减推力",      Vector3(-0.232, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
-		["thr_up",     "SPD + 增加油门",       Vector3(-0.174, 0.544, -1.809), 0.026, Vector3(0.012, 0.004, 0.004), "mcp"],
-		["thr_dn",     "SPD - 减小油门",       Vector3(-0.200, 0.544, -1.809), 0.026, Vector3(0.012, 0.004, 0.004), "mcp"],
-		["gear_lever", "GEAR 起落架手柄",      Vector3( 0.155, 0.405, -1.800), 0.055, Vector3(0.024, 0.006, 0.006), "lever"],
-		["autobrake",  "BRAKE 刹车开关",       Vector3( 0.168, 0.265, -1.788), 0.042, Vector3(0.020, 0.005, 0.005), "mcp"],
-		["flap_lever", "FLAPS 襟翼手柄",       Vector3( 0.160, 0.167, -1.455), 0.055, Vector3(0.022, 0.005, 0.005), "lever"],
-		["spdbrk",     "SPEEDBRAKE 减速板",    Vector3(-0.064, 0.188, -1.430), 0.055, Vector3(0.022, 0.005, 0.005), "lever"],
-		["reverser",   "REV 发动机反推",       Vector3( 0.046, 0.188, -1.320), 0.065, Vector3(0.028, 0.005, 0.005), "lever"],
-		["ldg_lights", "LDG LTS 着陆大灯",     Vector3( 0.063, 1.023, -1.608), 0.055, Vector3(0.020, 0.005, 0.005), "oh"],
-		["strobe_lts", "STROBE 航行/频闪灯",   Vector3( 0.029, 1.057, -1.558), 0.055, Vector3(0.020, 0.005, 0.005), "oh"],
-		["time_mode",  "TIME 时段 (晴空/日落/暮色)", Vector3(-0.080, 1.040, -1.585), 0.055, Vector3(0.022, 0.005, 0.005), "oh"],
-		["mstr_warn",  "MASTER WARN 告警复位", Vector3(-0.478, 0.602, -1.772), 0.042, Vector3(0.024, 0.010, 0.004), "warn"],
+		["ap_engage",  "ctl_ap",    Vector3(-0.141, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
+		["ap_diseng",  "ctl_apoff",  Vector3(-0.103, 0.536, -1.806), 0.034, Vector3(0.032, 0.004, 0.004), "warn"],
+		["hdg_hold",   "ctl_hdg",    Vector3(-0.062, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
+		["alt_hold",   "ctl_alt",    Vector3( 0.082, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
+		["toga_btn",   "ctl_toga",       Vector3(-0.232, 0.569, -1.812), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
+		["at_idle",    "ctl_at",      Vector3(-0.232, 0.542, -1.808), 0.034, Vector3(0.018, 0.004, 0.004), "mcp"],
+		["thr_up",     "ctl_spdplus",       Vector3(-0.174, 0.544, -1.809), 0.026, Vector3(0.012, 0.004, 0.004), "mcp"],
+		["thr_dn",     "ctl_spdminus",       Vector3(-0.200, 0.544, -1.809), 0.026, Vector3(0.012, 0.004, 0.004), "mcp"],
+		["gear_lever", "ctl_gear",      Vector3( 0.155, 0.405, -1.800), 0.055, Vector3(0.024, 0.006, 0.006), "lever"],
+		["autobrake",  "ctl_brake",       Vector3( 0.168, 0.265, -1.788), 0.042, Vector3(0.020, 0.005, 0.005), "mcp"],
+		["flap_lever", "ctl_flaps",       Vector3( 0.160, 0.167, -1.455), 0.055, Vector3(0.022, 0.005, 0.005), "lever"],
+		["spdbrk",     "ctl_spd",    Vector3(-0.064, 0.188, -1.430), 0.055, Vector3(0.022, 0.005, 0.005), "lever"],
+		["reverser",   "ctl_rev",       Vector3( 0.046, 0.188, -1.320), 0.065, Vector3(0.028, 0.005, 0.005), "lever"],
+		["ldg_lights", "ctl_ldg",     Vector3( 0.063, 1.023, -1.608), 0.055, Vector3(0.020, 0.005, 0.005), "oh"],
+		["strobe_lts", "ctl_strobe",   Vector3( 0.029, 1.057, -1.558), 0.055, Vector3(0.020, 0.005, 0.005), "oh"],
+		["time_mode",  "ctl_time", Vector3(-0.080, 1.040, -1.585), 0.055, Vector3(0.022, 0.005, 0.005), "oh"],
+		["mstr_warn",  "ctl_warn", Vector3(-0.478, 0.602, -1.772), 0.042, Vector3(0.024, 0.010, 0.004), "warn"],
 	]
 	for sp in specs:
 		var cid: String = sp[0]
-		var clabel: String = sp[1]
+		var clabel: String = Loc.t(String(sp[1])) if String(sp[1]).begins_with("ctl_") else String(sp[1])
 		var cpos: Vector3 = CKPT_ORIGIN + sp[2]
 		var crad: float = float(sp[3])
 		var lsz: Vector3 = sp[4]
@@ -1683,7 +1686,7 @@ func _activate_cockpit_control(cid: String) -> void:
 func _control_state_text(cid: String) -> String:
 	match cid:
 		"ap_engage":  return "ON" if autopilot else "OFF"
-		"ap_diseng":  return "断开"
+		"ap_diseng":  return Loc.t("st_diseng")
 		"hdg_hold":   return "ON" if ap_hdg_hold else "OFF"
 		"alt_hold":   return "ON" if ap_alt_only else "OFF"
 		"toga_btn":   return "TOGA" if thr > 0.95 else "%d%%" % roundi(thr * 100)
@@ -1697,8 +1700,8 @@ func _control_state_text(cid: String) -> String:
 		"reverser":   return "REV" if reverser else "OFF"
 		"ldg_lights": return "ON" if ldg_lights_on else "OFF"
 		"strobe_lts": return "ON" if strobe_lights_on else "OFF"
-		"time_mode":  return FlightWorld.TIME_MODE_NAMES[world.time_mode] if world != null else "午后晴空"
-		"mstr_warn":  return "静音" if muted else "正常"
+		"time_mode":  return world.time_mode_name() if world != null else Loc.t("time_0")
+		"mstr_warn":  return Loc.t("mute_on") if muted else Loc.t("mute_off")
 	return ""
 
 func _control_is_active(cid: String) -> bool:
@@ -1924,7 +1927,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			set_cam(k.physical_keycode - KEY_1 + 3)
 
 func set_cam(i: int) -> void:
-	var next := posmod(i, VIEW_NAMES.size())
+	var next := posmod(i, VIEW_COUNT)
 	if next != cam_mode:
 		mouse_yaw = 0.0
 		mouse_pitch = 0.0
@@ -2007,7 +2010,7 @@ func toggle_replay() -> void:
 	mouse_freed = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if hud != null and hud.has_method("flash"):
-		hud.flash("回放模式：拖动底部进度条 · 空格播放/暂停 · ←→ 快退快进 · P 退出回放")
+		hud.flash(Loc.t("flash_replay_enter"))
 
 func exit_replay() -> void:
 	replay_active = false
@@ -2034,7 +2037,7 @@ func exit_replay() -> void:
 		ap_stage = int(_replay_saved["ap_stage"])
 		elev_cmd = float(_replay_saved["elev_cmd"])
 	if hud != null and hud.has_method("flash"):
-		hud.flash("已退出回放（飞行暂停中，按 P 继续飞行）")
+		hud.flash(Loc.t("flash_replay_exit"))
 
 func toggle_replay_play() -> void:
 	if replay_active:
@@ -2171,7 +2174,7 @@ func _update_autoland(delta: float, spd: float, aspd: float, alt_ap: float) -> f
 			ap_ail_cmd = 0.0
 			reverser = false
 			if hud != null and hud.has_method("flash"):
-				hud.flash("自动降落完成，已移交操纵 · 按 P 可回看本次着陆")
+				hud.flash(Loc.t("flash_land_done"))
 			return 0.0
 	var de := clampf((deg_to_rad(ap_pitch_tgt) - pitch) * 2.4 - q_rate * 0.85, -0.45, 0.80)
 	pitch_trim = move_toward(pitch_trim, level_trim(0.0), delta * 0.35)
@@ -2540,13 +2543,13 @@ func _apply_gear(state: PhysicsDirectBodyState3D, xf: Transform3D, b: Basis, fwd
 		if speed > 30.0:
 			last_landing_fpm = sink * 196.85
 			if last_landing_fpm < 120.0:
-				landing_grade = "BUTTER 丝滑接地"
+				landing_grade = Loc.t("grade_butter")
 			elif last_landing_fpm < 260.0:
-				landing_grade = "GOOD 正常接地"
+				landing_grade = Loc.t("grade_good")
 			elif last_landing_fpm < 450.0:
-				landing_grade = "FIRM 重着陆"
+				landing_grade = Loc.t("grade_firm")
 			else:
-				landing_grade = "HARD 硬着陆"
+				landing_grade = Loc.t("grade_hard")
 			landing_msg_t = 6.5
 			if sink > 0.40:
 				for ts in tire_smoke_nodes:

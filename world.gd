@@ -41,7 +41,8 @@ var radar_bar: Node3D
 var ships_moving: Array = []   # [{node, dir, speed, origin}]
 var bridge_beacons: Array[StandardMaterial3D] = []
 var time_mode := 0             # 0=午后晴空, 1=黄金日落, 2=暮色微光
-const TIME_MODE_NAMES := ["午后晴空", "黄金日落", "暮色微光"]
+func time_mode_name() -> String:
+	return Loc.t("time_%d" % time_mode)
 var _world_t := 0.0
 
 # 高度场噪声：大尺度大陆 + 山脊 + 河谷 + 中/detail/微小细节
