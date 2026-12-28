@@ -15,6 +15,7 @@ var runway_albedo: Texture2D
 var runway_normal: Texture2D
 var sat_albedo: Texture2D
 var airport_hd_tex: Texture2D
+var harbour_hd_tex: Texture2D
 var dem_normal_tex: Texture2D
 var water_mask_tex: Texture2D
 var urban_mask_img: Image
@@ -278,6 +279,7 @@ func _load_assets() -> void:
 		sat_albedo = load("res://assets/terrain/satellite_baked.png")
 	if ResourceLoader.exists("res://assets/terrain/airport_hd.jpg"):
 		airport_hd_tex = load("res://assets/terrain/airport_hd_baked.png")
+		harbour_hd_tex = load("res://assets/terrain/harbour_hd_baked.png")
 	if ResourceLoader.exists("res://assets/terrain/dem_normal.png"):
 		dem_normal_tex = load("res://assets/terrain/dem_normal.png")
 	if ResourceLoader.exists("res://assets/terrain/water_mask.png"):
@@ -403,7 +405,7 @@ func _build_terrain() -> void:
 	# 256×256 段拆成 8×8 个独立 tile（每块 32×32 段，101 m/格）：
 	# 精细度大幅提升且视锥剔除粒度更细（空中仅提交视野内 ~14 块），配合 2048² 真实 DEM 法线
 	# 与 4096² 真实卫星影像，大屿山山脊、海岸线与岛屿轮廓达到真实模拟飞行水准。
-	const SEG := 200
+	const SEG := 288
 	const TILES := 8
 	const DETAIL_TILE := 450.0
 	var w := SEG + 1
@@ -426,6 +428,8 @@ func _build_terrain() -> void:
 		sm.set_shader_parameter("satellite_tex", sat_albedo)
 		if airport_hd_tex != null:
 			sm.set_shader_parameter("airport_hd_tex", airport_hd_tex)
+		if harbour_hd_tex != null:
+			sm.set_shader_parameter("harbour_hd_tex", harbour_hd_tex)
 		sm.set_shader_parameter("dem_normal_tex", dem_normal_tex)
 		if water_mask_tex != null:
 			sm.set_shader_parameter("water_mask_tex", water_mask_tex)
@@ -1326,10 +1330,12 @@ func _build_vegetation() -> void:
 # ================= 城市 =================
 ## 立面贴图：中性墙色 + 暗玻璃窗 + 楼层带，实例颜色决定建筑实际色调。
 ## cols/rows 决定窗格密度，按建筑高度分层使用不同贴图，保证从空中看窗高一致。
-func _facade_texture(cols: int, rows: int, vseed: int) -> ImageTexture:
+func _facade_texture(cols: int, rows: int, vseed: int) -> Array:
 	# 明亮现代香港高楼日间立面：浅象牙/银白外墙 + 反光天蓝/浅灰玻璃窗（不再发黑如焦炭）
+	# 同时生成对齐的亮窗发光图（黄昏时随机亮窗），返回 [albedo, emission]
 	const N := 240
 	var img := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var emis := Image.create(N, N, false, Image.FORMAT_RGB8)
 	var bw := N / cols
 	var bh := N / rows
 	for by in rows:
@@ -1338,6 +1344,7 @@ func _facade_texture(cols: int, rows: int, vseed: int) -> ImageTexture:
 			var band := by % 4 == 0
 			var wall := base * (0.90 if band else 1.0)
 			var wr := _hash2(bx + 17 + vseed, by + 29)
+			var lit := _hash2(bx * 3 + 7 + vseed, by * 5 + 11) > 0.45
 			var glass := Color(0.36, 0.48, 0.60)
 			if wr > 0.78:
 				glass = Color(0.56, 0.70, 0.82)
@@ -1360,10 +1367,15 @@ func _facade_texture(cols: int, rows: int, vseed: int) -> ImageTexture:
 					else:
 						c = Color(wall, wall, wall * 0.98)
 					img.set_pixel(gx, gy, c)
+					if mx >= bw / 4 and my >= bh / 4 and lit:
+						emis.set_pixel(gx, gy, Color(1.0, 0.82, 0.55))
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	emis.generate_mipmaps()
+	return [ImageTexture.create_from_image(img), ImageTexture.create_from_image(emis)]
 
-func _facade_material(tex: ImageTexture) -> StandardMaterial3D:
+var _facade_mats: Array = []
+
+func _facade_material(tex: ImageTexture, emis: Texture2D = null) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = tex
 	m.albedo_color = Color.WHITE
@@ -1371,6 +1383,11 @@ func _facade_material(tex: ImageTexture) -> StandardMaterial3D:
 	m.metallic = 0.10
 	m.vertex_color_use_as_albedo = true
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if emis != null:
+		m.emission_enabled = true
+		m.emission_texture = emis
+		m.emission_energy_multiplier = 0.0
+	_facade_mats.append(m)
 	return m
 
 ## 四棱锥屋顶（CylinderMesh 4 段：底面为菱形，实例变换转 45° 成方形）
@@ -1422,9 +1439,12 @@ func _build_city() -> void:
 	_box(Vector3(EXT * 2.0, 3.0, EXT * 2.0), Vector3(CX, top - 1.5, CZ), road_mat)
 
 	# 三种窗格密度：低层 / 中层 / 高层，窗高在所有建筑上保持接近真实尺度
-	var mat_low := _facade_material(_facade_texture(8, 8, 11))
-	var mat_mid := _facade_material(_facade_texture(8, 16, 23))
-	var mat_high := _facade_material(_facade_texture(10, 30, 37))
+	var fp_low := _facade_texture(8, 8, 11)
+	var mat_low := _facade_material(fp_low[0], fp_low[1])
+	var fp_mid := _facade_texture(8, 16, 23)
+	var mat_mid := _facade_material(fp_mid[0], fp_mid[1])
+	var fp_high := _facade_texture(10, 30, 37)
+	var mat_high := _facade_material(fp_high[0], fp_high[1])
 
 	# 街区：180 米一格，38 米宽街道，街区抬高为人行道平台
 	const STEP := 180.0
@@ -1600,13 +1620,19 @@ func _build_city() -> void:
 ## 地标建筑：中央玻璃塔 + 双子塔 + 穹顶市政厅，塑造城市天际线焦点
 func _build_landmarks(top: float, cx: float, cz: float) -> void:
 	# 玻璃幕墙用细密窗格贴图（不再用纯暗色块），实例不带顶点色故关闭顶点色染色
-	var glass_tex := _facade_texture(12, 28, 53)
+	var glass_pair := _facade_texture(12, 28, 53)
+	var glass_tex: Texture2D = glass_pair[0]
 	var glass := StandardMaterial3D.new()
 	glass.albedo_texture = glass_tex
 	glass.albedo_color = Color(0.62, 0.78, 0.94)
 	glass.roughness = 0.22
 	glass.metallic = 0.32
+	glass.emission_enabled = true
+	glass.emission_texture = glass_pair[1]
+	glass.emission_energy_multiplier = 0.0
+	_facade_mats.append(glass)
 	var glass2 := glass.duplicate()
+	_facade_mats.append(glass2)
 	glass2.albedo_color = Color(0.44, 0.60, 0.78)
 	var steel := _mat(Color(0.32, 0.35, 0.38), 0.40, 0.60)
 	var stone := _mat(Color(0.50, 0.49, 0.45), 0.85)
@@ -1735,11 +1761,22 @@ func _cloud_material(tex: Texture2D, opacity: float) -> StandardMaterial3D:
 func _build_coastal_buildings() -> void:
 	# 严格依据 4K 卫星图提取的真实建城区掩膜 (urban_mask.png) 放置香港高密度住宅/商办群
 	# （东涌新城、屯门、青衣等真实市区），绝不在海面、绿林或山坡上乱插黑色方块！
-	var mat_mid := _facade_material(_facade_texture(8, 16, 23))
-	var mat_high := _facade_material(_facade_texture(10, 28, 37))
+	var fp_mid := _facade_texture(8, 16, 23)
+	var mat_mid := _facade_material(fp_mid[0], fp_mid[1])
+	var fp_high := _facade_texture(10, 28, 37)
+	var mat_high := _facade_material(fp_high[0], fp_high[1])
 	mat_mid.roughness = 0.42
 	mat_high.roughness = 0.30
 	mat_high.metallic = 0.18
+	# 屋顶盖板/设备/水箱材质（实例色调制）
+	var clutter_mat := _mat(Color.WHITE, 0.92)
+	clutter_mat.vertex_color_use_as_albedo = true
+	var t_roof: Array[Transform3D] = []; var c_roof: Array[Color] = []
+	var t_equip: Array[Transform3D] = []; var c_equip: Array[Color] = []
+	var t_tank: Array[Transform3D] = []; var c_tank: Array[Color] = []
+	var roof_palette := [
+		Color(0.30, 0.30, 0.31), Color(0.36, 0.33, 0.30), Color(0.28, 0.30, 0.33), Color(0.40, 0.38, 0.34),
+	]
 	var t_mid: Array[Transform3D] = []
 	var c_mid: Array[Color] = []
 	var t_high: Array[Transform3D] = []
@@ -1782,10 +1819,29 @@ func _build_coastal_buildings() -> void:
 					t_mid.append(tf); c_mid.append(tint)
 				else:
 					t_high.append(tf); c_high.append(tint)
+				# 屋顶盖板 + 设备箱 + 水箱（压住立面顶面，俯视不再看到窗格纹理）
+				var rpi2 := int(_hash2(gi + k * 7, gj + k * 13) * float(roof_palette.size()))
+				var top_y := ph - 3.0 + sy
+				t_roof.append(Transform3D(Basis.from_scale(Vector3(sx + 1.4, 1.5, sz + 1.4)), Vector3(px, top_y + 0.75, pz)))
+				c_roof.append(roof_palette[rpi2])
+				if _hash2(gi * 3 + k, gj * 7 + k) < 0.55:
+					var ex := (_hash2(gi + k, gj) - 0.5) * sx * 0.4
+					var ez := (_hash2(gi, gj + k) - 0.5) * sz * 0.4
+					t_equip.append(Transform3D(Basis.from_scale(Vector3(sx * 0.32, 2.4, sz * 0.28)), Vector3(px + ex, top_y + 2.7, pz + ez)))
+					c_equip.append(roof_palette[(rpi2 + 1) % roof_palette.size()])
+				if _hash2(gi * 11 + k, gj * 3 + k) < 0.16:
+					t_tank.append(Transform3D(Basis.from_scale(Vector3(4.4, 3.2, 4.4)), Vector3(px - sx * 0.28, top_y + 3.1, pz - sz * 0.28)))
+					c_tank.append(roof_palette[(rpi2 + 2) % roof_palette.size()])
 	if t_mid.size() > 0:
 		_build_multi(t_mid, _unit_box(), mat_mid, c_mid, false, 1000.0, 5500.0)
 	if t_high.size() > 0:
 		_build_multi(t_high, _unit_box(), mat_high, c_high, false, 1000.0, 5500.0)
+	if t_roof.size() > 0:
+		_build_multi(t_roof, _unit_box(), clutter_mat, c_roof, false, 1000.0, 5500.0)
+	if t_equip.size() > 0:
+		_build_multi(t_equip, _unit_box(), clutter_mat, c_equip, false, 1000.0, 5500.0)
+	if t_tank.size() > 0:
+		_build_multi(t_tank, _cylinder_mesh(10), clutter_mat, c_tank, false, 1000.0, 5500.0)
 
 ## 香港特色海空地标：港珠澳/青屿跨海斜拉大桥 + 珠江口航道集装箱货轮与白色尾迹（全合批，低开销）
 func _build_hongkong_landmarks() -> void:
@@ -2069,6 +2125,11 @@ func set_time_mode(mode: int) -> void:
 		cloud_smat.set_shader_parameter("sun_top_color", cloud_top)
 		cloud_smat.set_shader_parameter("shade_bot_color", cloud_bot)
 		cloud_smat.set_shader_parameter("haze_color", haze_col)
+	# 建筑亮窗：白天熄灭 / 日落渐亮 / 暮色全亮
+	var win_e: float = [0.0, 0.55, 1.15][mode]
+	for fm in _facade_mats:
+		if is_instance_valid(fm):
+			fm.emission_energy_multiplier = win_e
 
 ## 实时更新风向袋、云层漂移、ATC 旋转雷达、跨海大桥障碍闪灯与珠江口动态航行货轮
 func update_atmosphere(wind_world: Vector3, delta: float) -> void:

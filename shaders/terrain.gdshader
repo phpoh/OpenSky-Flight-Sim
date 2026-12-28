@@ -3,6 +3,9 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_s
 
 uniform sampler2D satellite_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D airport_hd_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D harbour_hd_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec2 hd2_center = vec2(1837.7, -1657.7);
+uniform float hd2_span = 4800.0;
 uniform sampler2D dem_normal_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D water_mask_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D detail_albedo : source_color, filter_linear_mipmap, repeat_enable;
@@ -39,6 +42,15 @@ void fragment() {
 	if (hd_w > 0.001 && detail_dist_scale > 0.10) {
 		vec3 hd_col = texture(airport_hd_tex, clamp(hd_uv, vec2(0.0), vec2(1.0))).rgb;
 		sat = mix(sat, hd_col, hd_w);
+	}
+
+	// 东涌/大屿山东北岸高清区（2.3m/px）：区域外零成本跳过
+	vec2 hd2_uv = (v_world_pos.xz - hd2_center + vec2(hd2_span * 0.5)) / hd2_span;
+	float hd2_edge = min(min(hd2_uv.x, 1.0 - hd2_uv.x), min(hd2_uv.y, 1.0 - hd2_uv.y));
+	float hd2_w = smoothstep(0.0, 0.08, hd2_edge);
+	if (hd2_w > 0.001 && detail_dist_scale > 0.10) {
+		vec3 hd2_col = texture(harbour_hd_tex, clamp(hd2_uv, vec2(0.0), vec2(1.0))).rgb;
+		sat = mix(sat, hd2_col, hd2_w);
 	}
 
 	// De-haze and restore crisp photographic dynamic range & tropical foliage depth
