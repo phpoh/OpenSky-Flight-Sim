@@ -16,6 +16,7 @@ var runway_normal: Texture2D
 var sat_albedo: Texture2D
 var airport_hd_tex: Texture2D
 var harbour_hd_tex: Texture2D
+var nw_hd_tex: Texture2D
 var dem_normal_tex: Texture2D
 var water_mask_tex: Texture2D
 var urban_mask_img: Image
@@ -280,6 +281,7 @@ func _load_assets() -> void:
 	if ResourceLoader.exists("res://assets/terrain/airport_hd.jpg"):
 		airport_hd_tex = load("res://assets/terrain/airport_hd_baked.png")
 		harbour_hd_tex = load("res://assets/terrain/harbour_hd_baked.png")
+		nw_hd_tex = load("res://assets/terrain/nw_hd_baked.png")
 	if ResourceLoader.exists("res://assets/terrain/dem_normal.png"):
 		dem_normal_tex = load("res://assets/terrain/dem_normal.png")
 	if ResourceLoader.exists("res://assets/terrain/water_mask.png"):
@@ -430,6 +432,8 @@ func _build_terrain() -> void:
 			sm.set_shader_parameter("airport_hd_tex", airport_hd_tex)
 		if harbour_hd_tex != null:
 			sm.set_shader_parameter("harbour_hd_tex", harbour_hd_tex)
+		if nw_hd_tex != null:
+			sm.set_shader_parameter("nw_hd_tex", nw_hd_tex)
 		sm.set_shader_parameter("dem_normal_tex", dem_normal_tex)
 		if water_mask_tex != null:
 			sm.set_shader_parameter("water_mask_tex", water_mask_tex)
@@ -1035,6 +1039,32 @@ func _build_airport_details() -> void:
 		_box(Vector3(4.2, 1.3, 0.35), Vector3(36.0, AIRPORT_Y + 1.0, ez), sign_mat)
 		_box(Vector3(0.2, 0.6, 0.2), Vector3(34.8, AIRPORT_Y + 0.3, ez), sign_post)
 		_box(Vector3(0.2, 0.6, 0.2), Vector3(37.2, AIRPORT_Y + 0.3, ez), sign_post)
+
+	# ---- 进近灯系统 ALSF：两端各 600m 中心线灯杆阵 + 300m 横排 + 入口绿灯/末端红灯（合批）----
+	var als_white := _emissive(Color(0.95, 0.97, 1.0), 2.6)
+	var als_green := _emissive(Color(0.2, 1.0, 0.45), 2.2)
+	var als_red := _emissive(Color(1.0, 0.15, 0.12), 2.2)
+	var als_pier := _mat(Color(0.35, 0.36, 0.38), 0.9)
+	var als_w: Array[Transform3D] = []
+	var als_g: Array[Transform3D] = []
+	var als_r: Array[Transform3D] = []
+	var als_p: Array[Transform3D] = []
+	for end_sign: float in [-1.0, 1.0]:
+		for i in 10:
+			var lz := end_sign * (1352.0 + float(i) * 60.0)
+			als_w.append(Transform3D(Basis.from_scale(Vector3(4.6, 0.35, 0.35)), Vector3(0.0, AIRPORT_Y + 2.4, lz)))
+			als_p.append(Transform3D(Basis.from_scale(Vector3(0.35, 2.4, 0.35)), Vector3(0.0, AIRPORT_Y + 1.2, lz)))
+		for j in 5:
+			var lx := -9.0 + float(j) * 4.5
+			als_w.append(Transform3D(Basis.from_scale(Vector3(0.5, 0.35, 0.35)), Vector3(lx, AIRPORT_Y + 2.4, end_sign * 1600.0)))
+		for j in 6:
+			var gx2 := -12.5 + float(j) * 5.0
+			als_g.append(Transform3D(Basis.from_scale(Vector3(0.45, 0.3, 0.3)), Vector3(gx2, AIRPORT_Y + 1.1, end_sign * 1308.0)))
+			als_r.append(Transform3D(Basis.from_scale(Vector3(0.45, 0.3, 0.3)), Vector3(gx2, AIRPORT_Y + 1.1, end_sign * 1288.0)))
+	_build_multi(als_w, _unit_box(), als_white, [], false)
+	_build_multi(als_g, _unit_box(), als_green, [], false)
+	_build_multi(als_r, _unit_box(), als_red, [], false)
+	_build_multi(als_p, _unit_box(), als_pier, [], false)
 
 func _pmesh(mesh: Mesh, pos: Vector3, mat: Material, parent: Node3D, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -1728,12 +1758,19 @@ func _cloud_texture() -> ImageTexture:
 	n2.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	n2.fractal_octaves = 2
 	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	# 多团叠加积云：主团 + 侧团错落，噪声侵蚀出蓬松边缘（原单团径向渐变太规则）
+	var blobs := [
+		[0.0, 0.05, 0.62], [-0.34, 0.12, 0.42], [0.36, 0.10, 0.46],
+		[0.12, -0.20, 0.40], [-0.18, -0.14, 0.34], [0.05, 0.28, 0.36],
+	]
 	for py in N:
 		for px in N:
 			var u := (float(px) / float(N) - 0.5) * 2.0
 			var v := (float(py) / float(N) - 0.5) * 2.0
-			var d := sqrt(u * u + v * v)
-			var edge := 1.0 - smoothstep(0.30, 0.95, d)
+			var edge := 0.0
+			for b in blobs:
+				var bd: float = sqrt((u - float(b[0])) * (u - float(b[0])) + (v - float(b[1])) * (v - float(b[1]))) / float(b[2])
+				edge = maxf(edge, 1.0 - smoothstep(0.35, 1.0, bd))
 			var nb := n1.get_noise_2d(px * 0.028, py * 0.028) * 0.5 + 0.5
 			var nf := n2.get_noise_2d(px * 0.075, py * 0.075) * 0.5 + 0.5
 			var a := edge * (0.55 + 0.65 * nb) + (nf - 0.5) * 0.22 * edge
