@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qd6i1ondtncf"
-path="res://.godot/imported/asi-face-1.png-9917ba9edcc1d112cba055def1447d3f.ctex"
+path.s3tc="res://.godot/imported/asi-face-1.png-9917ba9edcc1d112cba055def1447d3f.s3tc.ctex"
+path.etc2="res://.godot/imported/asi-face-1.png-9917ba9edcc1d112cba055def1447d3f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://cockpit/textures/asi-face-1.png"
-dest_files=["res://.godot/imported/asi-face-1.png-9917ba9edcc1d112cba055def1447d3f.ctex"]
+dest_files=["res://.godot/imported/asi-face-1.png-9917ba9edcc1d112cba055def1447d3f.s3tc.ctex", "res://.godot/imported/asi-face-1.png-9917ba9edcc1d112cba055def1447d3f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0ra5qc46wc31"
-path="res://.godot/imported/gear-ctl.png-9a1bbf8bbf31e8694e037d74532d8dbf.ctex"
+path.s3tc="res://.godot/imported/gear-ctl.png-9a1bbf8bbf31e8694e037d74532d8dbf.s3tc.ctex"
+path.etc2="res://.godot/imported/gear-ctl.png-9a1bbf8bbf31e8694e037d74532d8dbf.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://cockpit/textures/gear-ctl.png"
-dest_files=["res://.godot/imported/gear-ctl.png-9a1bbf8bbf31e8694e037d74532d8dbf.ctex"]
+dest_files=["res://.godot/imported/gear-ctl.png-9a1bbf8bbf31e8694e037d74532d8dbf.s3tc.ctex", "res://.godot/imported/gear-ctl.png-9a1bbf8bbf31e8694e037d74532d8dbf.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdluyyl1tiwsd"
-path="res://.godot/imported/fd2.png-2698bf061e3a35f47376764870ea9098.ctex"
+path.s3tc="res://.godot/imported/fd2.png-2698bf061e3a35f47376764870ea9098.s3tc.ctex"
+path.etc2="res://.godot/imported/fd2.png-2698bf061e3a35f47376764870ea9098.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://cockpit/textures/fd2.png"
-dest_files=["res://.godot/imported/fd2.png-2698bf061e3a35f47376764870ea9098.ctex"]
+dest_files=["res://.godot/imported/fd2.png-2698bf061e3a35f47376764870ea9098.s3tc.ctex", "res://.godot/imported/fd2.png-2698bf061e3a35f47376764870ea9098.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

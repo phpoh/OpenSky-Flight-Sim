@@ -4,6 +4,7 @@ extends Node3D
 var world: FlightWorld
 var plane: FlightPlane
 var hud
+var logger: FlightLogger
 
 func _ready() -> void:
 	Loc.load_lang()
@@ -21,3 +22,6 @@ func _ready() -> void:
 	var audio := FlightAudio.new()
 	add_child(audio)
 	audio.setup(plane)
+	logger = FlightLogger.new()
+	add_child(logger)
+	logger.setup(plane, hud)

@@ -40,6 +40,7 @@ var bounce_light: DirectionalLight3D
 var terrain_smat: ShaderMaterial
 var water_smat: ShaderMaterial
 var cloud_smat: ShaderMaterial
+var _building_smats: Array[ShaderMaterial] = []
 var radar_bar: Node3D
 var ships_moving: Array = []   # [{node, dir, speed, origin}]
 var bridge_beacons: Array[StandardMaterial3D] = []
@@ -761,9 +762,9 @@ func _build_airport() -> void:
 		rwy_mat = rsm
 	else:
 		rwy_mat = _paved_material(56.0 / 32.0, 2600.0 / 32.0, Color(0.65, 0.67, 0.70))
-	# 跑道两侧边缘羽化的真实 PBR 机场草带：低空近景呈现清晰割草纹理，高空平滑融进 2.2m 卫星岛
+	# 跑道两侧边缘羽化的真实 PBR 机场草带：收窄至真实跑道肩带宽度，绝不遮挡两侧真实滑行道！
 	var verge_shader := load("res://shaders/verge.gdshader") as Shader
-	for vspec in [[Vector2(140.0, 2760.0), Vector3(-96.0, AIRPORT_Y + 0.05, 0.0)], [Vector2(82.0, 2760.0), Vector3(68.0, AIRPORT_Y + 0.05, 0.0)]]:
+	for vspec in [[Vector2(54.0, 2740.0), Vector3(-55.0, AIRPORT_Y + 0.05, 0.0)], [Vector2(50.0, 2740.0), Vector3(53.0, AIRPORT_Y + 0.05, 0.0)]]:
 		var vsz: Vector2 = vspec[0]
 		var vpos: Vector3 = vspec[1]
 		var vm := PlaneMesh.new()
@@ -813,14 +814,31 @@ func _build_airport() -> void:
 	_add_number(wt, "25", 0.0, 1155.0, y, 4.8, true)
 	_multi_box(wt, white)
 
-	# 平行滑行道 + 3 条快速脱离道 + 航站楼前停机坪（柔和中浅灰混凝土，干净精致）
-	var taxi := _mat(Color(0.24, 0.25, 0.26), 0.90)
-	var apron_conc := _mat(Color(0.56, 0.57, 0.58), 0.88)
-	_box(Vector3(34, 0.16, 2300), Vector3(130, AIRPORT_Y + 0.11, 0), taxi)
+	# 平行滑行道 + 3 条快速脱离道（真实 PBR 航空细沥青贴图与法线，不投阴影省核显 shadow pass！）
+	var taxi_long := _paved_material(34.0 / 26.0, 2300.0 / 26.0, Color(0.46, 0.48, 0.51))
+	var taxi_cross := _paved_material(110.0 / 26.0, 28.0 / 26.0, Color(0.46, 0.48, 0.51))
+	_box(Vector3(34, 0.16, 2300), Vector3(130, AIRPORT_Y + 0.11, 0), taxi_long).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for ez in [-860.0, 0.0, 860.0]:
-		_box(Vector3(110, 0.14, 28), Vector3(68, AIRPORT_Y + 0.10, ez), taxi)
-	# 局部水泥停机坪（仅覆盖航站楼与机库前，不遮挡卫星机场其他区域）
-	_box(Vector3(240, 0.14, 960), Vector3(260, AIRPORT_Y + 0.09, -120), apron_conc)
+		_box(Vector3(110, 0.14, 28), Vector3(68, AIRPORT_Y + 0.10, ez), taxi_cross).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 边缘羽化的真实混凝土停机坪（带 6m 分块伸缩缝、油渍磨损与法线细节，平滑融进清理后的赤鱲角卫星图！）
+	var apron_shader := load("res://shaders/apron.gdshader") as Shader
+	var ap_sz := Vector2(265.0, 1480.0)
+	var ap_pm := PlaneMesh.new()
+	ap_pm.size = ap_sz
+	var ap_mi := MeshInstance3D.new()
+	ap_mi.mesh = ap_pm
+	ap_mi.position = Vector3(295.0, AIRPORT_Y + 0.15, -240.0)
+	ap_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if apron_shader != null:
+		var ap_sm := ShaderMaterial.new()
+		ap_sm.shader = apron_shader
+		ap_sm.set_shader_parameter("conc_albedo", runway_albedo)
+		ap_sm.set_shader_parameter("conc_normal", runway_normal)
+		ap_sm.set_shader_parameter("box_size", ap_sz)
+		ap_mi.material_override = ap_sm
+	else:
+		ap_mi.material_override = _paved_material(10.0, 50.0, Color(0.72, 0.72, 0.70))
+	add_child(ap_mi)
 	var ya := AIRPORT_Y + 0.22
 	var yt: Array[Transform3D] = []
 	for z in range(-1100, 1101, 50):
@@ -829,10 +847,11 @@ func _build_airport() -> void:
 		yt.append(Transform3D(Basis.from_scale(Vector3(0.55, 0.04, 2280)), Vector3(130 + side * 16.0, ya, 0)))
 	for ez in [-860.0, 0.0, 860.0]:
 		yt.append(Transform3D(Basis.from_scale(Vector3(105, 0.04, 0.8)), Vector3(68, ya, ez)))
-	for i in 4:
-		var pz := -520 + i * 200
-		yt.append(Transform3D(Basis.from_scale(Vector3(24, 0.04, 0.8)), Vector3(245, ya, pz)))
-		yt.append(Transform3D(Basis.from_scale(Vector3(0.8, 0.04, 28)), Vector3(245, ya, pz + 16)))
+	# 货运停机位滑行引导线 + 停止线（对齐真实东侧货运停机坪 x=315..410）
+	for i in 7:
+		var pz := -940.0 + float(i) * 145.0
+		yt.append(Transform3D(Basis.from_scale(Vector3(46, 0.04, 0.65)), Vector3(310, ya, pz)))
+		yt.append(Transform3D(Basis.from_scale(Vector3(0.65, 0.04, 24)), Vector3(340, ya, pz)))
 	_multi_box(yt, yellow)
 
 	# 进近灯光系统（ALSF-2，跑道两端外延）
@@ -847,47 +866,60 @@ func _build_airport() -> void:
 					approach.append(Transform3D(Basis.from_scale(Vector3(half_w, 0.45, 0.9)), Vector3(side * half_w, AIRPORT_Y + 0.45, z)))
 	_multi_box(approach, _emissive(Color(0.98, 0.97, 0.92), 2.8))
 
-	# 现代明亮宽体机库（银白外墙 + 蓝灰钢构屋顶）
-	var hangar_mat := _mat(Color(0.76, 0.79, 0.82), 0.55, 0.25)
+	# 现代赤鱲角东侧货运大楼 & 宽体机库（严格对齐真实卫星建筑线 x=520，带瓦楞银墙+玻璃采光带+拱顶钢构！）
+	var metal := _mat(Color(0.70, 0.73, 0.76), 0.42, 0.38)
+	var roof_tex := WorldGBA.make_terminal_roof_mat(self)
+	var glass_term := WorldGBA.make_terminal_glass_mat(self, Color(0.86, 0.93, 0.98))
+	var hangar_mat := WorldGBA.make_hangar_wall_mat(self)
 	for i in 3:
-		_box(Vector3(88, 25, 68), Vector3(295, AIRPORT_Y + 12.5, -520 + i * 195), hangar_mat, true)
+		var hz := -840.0 + float(i) * 265.0
+		_box(Vector3(115, 26, 175), Vector3(535, AIRPORT_Y + 13.0, hz), hangar_mat, true).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var hr := _box(Vector3(122, 2.4, 182), Vector3(535, AIRPORT_Y + 27.0, hz), roof_tex)
+		hr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# 顶部蓝色高窗带与警示红白边条
+		_box(Vector3(1.2, 4.2, 166), Vector3(477.0, AIRPORT_Y + 22.0, hz), glass_term).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_box(Vector3(0.8, 14.0, 68), Vector3(477.2, AIRPORT_Y + 7.2, hz), _mat(Color(0.24, 0.27, 0.31), 0.58, 0.32)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# 地面设施：航空燃油储罐 / 高杆灯
-	var metal := _mat(Color(0.70, 0.73, 0.76), 0.48, 0.35)
+	# 地面设施：航空燃油储罐区（真实赤鱲角东侧白色储油罐群位置附近）
 	var tank_mesh := CylinderMesh.new()
-	tank_mesh.top_radius = 7.5
-	tank_mesh.bottom_radius = 7.5
-	tank_mesh.height = 9.5
-	tank_mesh.radial_segments = 14
+	tank_mesh.top_radius = 12.0
+	tank_mesh.bottom_radius = 12.0
+	tank_mesh.height = 12.5
+	tank_mesh.radial_segments = 16
 	var tanks: Array[Transform3D] = []
-	for i in 4:
-		tanks.append(Transform3D(Basis(), Vector3(385, AIRPORT_Y + 4.75, -420 + i * 24)))
-	_build_multi(tanks, tank_mesh, metal)
+	for ti in 3:
+		for tj in 3:
+			tanks.append(Transform3D(Basis(), Vector3(1060.0 + float(ti) * 38.0, AIRPORT_Y + 6.25, -1060.0 + float(tj) * 38.0)))
+	_build_multi(tanks, tank_mesh, _mat(Color(0.88, 0.90, 0.92), 0.45, 0.18), [], false)
 
 	var mast: Array[Transform3D] = []
-	for i in 8:
-		var pz := -950 + i * 260
-		mast.append(Transform3D(Basis.from_scale(Vector3(0.85, 18.0, 0.85)), Vector3(335, AIRPORT_Y + 9, pz)))
-	_multi_box(mast, _mat(Color(0.55, 0.58, 0.62), 0.6, 0.3))
+	var mast_lamps: Array[Transform3D] = []
+	for i in 9:
+		var pz := -980 + i * 215
+		mast.append(Transform3D(Basis.from_scale(Vector3(0.75, 22.0, 0.75)), Vector3(445, AIRPORT_Y + 11.0, pz)))
+		mast_lamps.append(Transform3D(Basis.from_scale(Vector3(3.8, 1.1, 1.4)), Vector3(444.2, AIRPORT_Y + 22.2, pz)))
+	_multi_box(mast, _mat(Color(0.55, 0.58, 0.62), 0.55, 0.35))
+	_multi_box(mast_lamps, _emissive(Color(1.0, 0.93, 0.80), 2.4))
 
-	# 香港国际机场风格现代航站楼（三平面映射明亮蓝玻幕墙 + 银白翼形悬挑屋顶）
-	var glass_mat := _mat(Color(0.26, 0.46, 0.62), 0.14, 0.35)
-	var facade := _window_texture(16, 2)
-	var terminal_mat := StandardMaterial3D.new()
-	terminal_mat.albedo_texture = facade
-	terminal_mat.albedo_color = Color(0.92, 0.95, 0.98)
-	terminal_mat.roughness = 0.35
-	terminal_mat.metallic = 0.08
-	terminal_mat.uv1_triplanar = true
-	terminal_mat.uv1_scale = Vector3(0.06, 0.06, 0.06)
-	terminal_mat.texture_repeat = true
-	terminal_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	var roof_white := _mat(Color(0.88, 0.90, 0.92), 0.40, 0.20)
-	_box(Vector3(165, 24, 240), Vector3(415, AIRPORT_Y + 12, 120), terminal_mat)
-	var term_roof := _box(Vector3(188, 2.2, 260), Vector3(410, AIRPORT_Y + 25.0, 120), roof_white)
-	term_roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for rib in range(-5, 6):
-		var tr := _box(Vector3(196, 1.4, 3.2), Vector3(410, AIRPORT_Y + 26.6, 120.0 + rib * 24.0), metal)
+	# 东侧航空客运/货运综合楼（对齐卫星实景建筑带 x=520, z=120，诺曼·福斯特风格肋状银顶+通透蓝玻幕墙）
+	var glass_mat := _mat(Color(0.24, 0.46, 0.64), 0.12, 0.42)
+	var roof_white := _mat(Color(0.88, 0.90, 0.92), 0.36, 0.24)
+	_box(Vector3(145, 24, 290), Vector3(520, AIRPORT_Y + 12, 120), glass_term).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var term_arch := MeshInstance3D.new()
+	var tam := CylinderMesh.new()
+	tam.top_radius = 86.0
+	tam.bottom_radius = 86.0
+	tam.height = 308.0
+	tam.radial_segments = 18
+	term_arch.mesh = tam
+	term_arch.rotation.x = PI * 0.5
+	term_arch.scale = Vector3(1.0, 1.0, 0.10)
+	term_arch.position = Vector3(516, AIRPORT_Y + 23.5, 120)
+	term_arch.material_override = roof_tex
+	term_arch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(term_arch)
+	for rib in range(-6, 7):
+		var tr := _box(Vector3(168, 1.4, 2.8), Vector3(516, AIRPORT_Y + 28.0, 120.0 + rib * 24.0), metal)
 		tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 现代明亮空管塔台（浅灰白塔身 + 360° 蓝绿全景玻璃塔室 + 顶部雷达罩）
 	var shaft := MeshInstance3D.new()
@@ -897,7 +929,7 @@ func _build_airport() -> void:
 	scm.height = 62.0
 	scm.radial_segments = 16
 	shaft.mesh = scm
-	shaft.position = Vector3(415, AIRPORT_Y + 31.0, 380)
+	shaft.position = Vector3(470, AIRPORT_Y + 31.0, 395)
 	shaft.material_override = concrete
 	add_child(shaft)
 	var cab := MeshInstance3D.new()
@@ -907,7 +939,7 @@ func _build_airport() -> void:
 	ccm.height = 10.5
 	ccm.radial_segments = 16
 	cab.mesh = ccm
-	cab.position = Vector3(415, AIRPORT_Y + 66.5, 380)
+	cab.position = Vector3(470, AIRPORT_Y + 66.5, 395)
 	cab.material_override = glass_mat
 	add_child(cab)
 	var cap := MeshInstance3D.new()
@@ -917,7 +949,7 @@ func _build_airport() -> void:
 	capm.height = 2.6
 	capm.radial_segments = 16
 	cap.mesh = capm
-	cap.position = Vector3(415, AIRPORT_Y + 73.0, 380)
+	cap.position = Vector3(470, AIRPORT_Y + 73.0, 395)
 	cap.material_override = roof_white
 	add_child(cap)
 	var radome := MeshInstance3D.new()
@@ -926,15 +958,15 @@ func _build_airport() -> void:
 	rsm2.height = 6.4
 	rsm2.radial_segments = 14
 	radome.mesh = rsm2
-	radome.position = Vector3(415, AIRPORT_Y + 77.2, 380)
+	radome.position = Vector3(470, AIRPORT_Y + 77.2, 395)
 	radome.material_override = roof_white
 	add_child(radome)
 	var tower_beacon := _emissive(Color(1.0, 0.2, 0.12), 2.8)
 	bridge_beacons.append(tower_beacon)
-	_box(Vector3(0.5, 8.0, 0.5), Vector3(421, AIRPORT_Y + 78.0, 380), tower_beacon)
+	_box(Vector3(0.5, 8.0, 0.5), Vector3(476, AIRPORT_Y + 78.0, 395), tower_beacon)
 	# 塔台顶部实时旋转机场监视雷达天线
 	radar_bar = Node3D.new()
-	radar_bar.position = Vector3(415, AIRPORT_Y + 81.2, 380)
+	radar_bar.position = Vector3(470, AIRPORT_Y + 81.2, 395)
 	add_child(radar_bar)
 	_pmesh(_unit_box(), Vector3.ZERO, metal, radar_bar, Vector3.ZERO, Vector3(6.2, 1.1, 0.65))
 	_build_airport_details()
@@ -1016,54 +1048,29 @@ func _build_airport_details() -> void:
 		windsock_pivot.add_child(cone)
 		windsock_cones.append(cone)
 
-	# ---- 航站楼廊桥（3 座）与停机位标线 ----
-	var bridge_mat := _mat(Color(0.70, 0.72, 0.74), 0.55, 0.25)
-	var bridge_dark := _mat(Color(0.20, 0.23, 0.26), 0.7, 0.2)
+	# ---- 东侧综合楼廊桥（3 座）与停机位标线（对齐 x=448 航站楼西墙）----
+	var bridge_mat := _mat(Color(0.76, 0.79, 0.82), 0.45, 0.28)
+	var bridge_dark := _mat(Color(0.18, 0.24, 0.30), 0.42, 0.32)
 	var gate_lines: Array[Transform3D] = []
-	for gz in [82.0, 120.0, 158.0]:
-		# 旋转厅（靠航站楼）+ 伸缩通道（伸向机位）+ 支撑柱 + 接机口
+	for gz in [42.0, 120.0, 198.0]:
 		var rot := MeshInstance3D.new()
 		var rcm := CylinderMesh.new()
 		rcm.top_radius = 3.4
 		rcm.bottom_radius = 3.4
-		rcm.height = 5.2
+		rcm.height = 5.4
 		rcm.radial_segments = 14
 		rot.mesh = rcm
-		rot.position = Vector3(337.0, AIRPORT_Y + 7.2, gz)
+		rot.position = Vector3(446.0, AIRPORT_Y + 7.2, gz)
 		rot.material_override = bridge_mat
 		add_child(rot)
-		_box(Vector3(42.0, 3.7, 4.4), Vector3(312.0, AIRPORT_Y + 6.6, gz), bridge_mat)
-		_box(Vector3(42.2, 0.7, 2.2), Vector3(312.0, AIRPORT_Y + 7.0, gz), bridge_dark)
-		_box(Vector3(1.6, 5.8, 1.6), Vector3(298.0, AIRPORT_Y + 2.9, gz), bridge_dark)
-		_box(Vector3(4.0, 3.0, 5.0), Vector3(293.5, AIRPORT_Y + 6.2, gz), bridge_mat)
-		# 停机位停止线 + 引导线
-		gate_lines.append(Transform3D(Basis.from_scale(Vector3(0.35, 0.05, 34.0)), Vector3(262.0, AIRPORT_Y + 0.31, gz)))
-		gate_lines.append(Transform3D(Basis.from_scale(Vector3(52.0, 0.05, 0.35)), Vector3(238.0, AIRPORT_Y + 0.31, gz)))
-	_multi_box(gate_lines, _mat(Color(0.86, 0.70, 0.18), 0.85))
-
-	# ---- 机库：明亮拱形屋顶 + 大门（对齐 295 机库列）----
-	var door_mat := _mat(Color(0.32, 0.36, 0.40), 0.55, 0.30)
-	var roof_mat := _mat(Color(0.68, 0.72, 0.76), 0.45, 0.35)
-	for i in 3:
-		var hz := -520.0 + i * 195.0
-		_box(Vector3(0.5, 18.0, 50.0), Vector3(250.7, AIRPORT_Y + 9.0, hz), door_mat)
-		var arch := MeshInstance3D.new()
-		var am := CylinderMesh.new()
-		am.top_radius = 35.0
-		am.bottom_radius = 35.0
-		am.height = 90.0
-		am.radial_segments = 18
-		arch.mesh = am
-		arch.rotation.z = PI * 0.5
-		arch.scale = Vector3(0.22, 1.0, 1.0)
-		arch.position = Vector3(295.0, AIRPORT_Y + 24.0, hz)
-		arch.material_override = roof_mat
-		add_child(arch)
-
-	# ---- 停场客机机队（1/2/3 号廊桥停机位，让赤鱲角航站楼鲜活真实）----
-	_parked_airliner(Vector3(250.0, AIRPORT_Y + 0.31 + 5.75, 120.0))
-	_parked_airliner(Vector3(250.0, AIRPORT_Y + 0.31 + 5.75, 42.0))
-	_parked_airliner(Vector3(250.0, AIRPORT_Y + 0.31 + 5.75, 198.0))
+		_box(Vector3(44.0, 3.8, 4.4), Vector3(421.0, AIRPORT_Y + 6.6, gz), bridge_mat)
+		_box(Vector3(44.2, 0.85, 2.6), Vector3(421.0, AIRPORT_Y + 7.0, gz), bridge_dark)
+		_box(Vector3(1.6, 5.8, 1.6), Vector3(406.0, AIRPORT_Y + 2.9, gz), bridge_dark)
+		_box(Vector3(4.0, 3.2, 5.0), Vector3(398.5, AIRPORT_Y + 6.2, gz), bridge_mat)
+		gate_lines.append(Transform3D(Basis.from_scale(Vector3(0.40, 0.05, 34.0)), Vector3(368.0, AIRPORT_Y + 0.24, gz)))
+		gate_lines.append(Transform3D(Basis.from_scale(Vector3(56.0, 0.05, 0.40)), Vector3(338.0, AIRPORT_Y + 0.24, gz)))
+	_multi_box(gate_lines, _mat(Color(0.88, 0.72, 0.16), 0.85))
+	# 注：全机场 56 架真实多航司 3D 停场宽体客机由 WorldGBA.build_airport_fleet() 4-DrawCall 合批构建（含以上 3 个近机位！）
 	# ---- 跑道脱离口黄底黑字指示牌 (07R-25L) ----
 	var sign_mat := _emissive(Color(0.95, 0.74, 0.10), 1.3)
 	var sign_post := _mat(Color(0.25, 0.27, 0.29), 0.7)
@@ -2179,6 +2186,13 @@ func set_time_mode(mode: int) -> void:
 	for fm in _facade_mats:
 		if is_instance_valid(fm):
 			fm.emission_energy_multiplier = win_e
+	var bld_e: float = [0.0, 0.72, 1.48][time_mode]
+	for bsm in _building_smats:
+		if is_instance_valid(bsm):
+			bsm.set_shader_parameter("sun_dir", sdir)
+			bsm.set_shader_parameter("haze_color", haze_col)
+			bsm.set_shader_parameter("sun_haze_color", sun_haze)
+			bsm.set_shader_parameter("emission_energy", bld_e)
 
 ## 实时更新风向袋、云层漂移、ATC 旋转雷达、跨海大桥障碍闪灯与珠江口动态航行货轮
 func update_atmosphere(wind_world: Vector3, delta: float) -> void:

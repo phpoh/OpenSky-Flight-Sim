@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://uluh7p2pp4sf"
-path="res://.godot/imported/EFISctl.png-4397d7eed3e35e23b0d2f7ba7296f5cb.ctex"
+path.s3tc="res://.godot/imported/EFISctl.png-4397d7eed3e35e23b0d2f7ba7296f5cb.s3tc.ctex"
+path.etc2="res://.godot/imported/EFISctl.png-4397d7eed3e35e23b0d2f7ba7296f5cb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://cockpit/textures/EFISctl.png"
-dest_files=["res://.godot/imported/EFISctl.png-4397d7eed3e35e23b0d2f7ba7296f5cb.ctex"]
+dest_files=["res://.godot/imported/EFISctl.png-4397d7eed3e35e23b0d2f7ba7296f5cb.s3tc.ctex", "res://.godot/imported/EFISctl.png-4397d7eed3e35e23b0d2f7ba7296f5cb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

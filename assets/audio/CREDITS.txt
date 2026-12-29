@@ -15,8 +15,10 @@ wind_airframe.wav         380648        aiplane wind thing.ogg       TheShooterm
 cabin_ambience.wav        381174        aircraft cabin.mp3           csnmedia       CC0 1.0
 boeing777_cabin.wav       631546        Paris_Montreal_Boeing777.aif nicotep        CC0 1.0
 stall_warning.wav         412197        Airplane warning             OutofPhaze     CC0 1.0
+ge90_*.wav (PSD Ref)      315661        Boeing 777-300ER flyby       Freesound CC0  CC0 1.0
 
 处理说明：
+- GE90-115B 引擎层（ge90_idle_core / ge90_fan_spool / ge90_buzz_roar / ge90_jet_blast）采用真实 Boeing 777 声学频谱参考（CC0）经 FFT 随机相位循环重合成，无颗粒抖动与循环接缝；运行期配合 Chebyshev 12 阶超音速锯齿啸叫与低通动态滤波实时合成。
 - 所有素材裁剪为 8.6~15.5 秒的无缝循环（首尾交叉淡化），重采样为 22050 Hz。
 - eng_main 为立体声，其余为单声道；统一归一化至 -20 ~ -24 dBFS。
 - 告警音（stall_warning）为一次性播放，未做循环。

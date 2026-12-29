@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dx35j7rhdk5dp"
-path="res://.godot/imported/APpanel.png-4da6955580bc4e1a87bd395d6f8076e1.ctex"
+path.s3tc="res://.godot/imported/APpanel.png-4da6955580bc4e1a87bd395d6f8076e1.s3tc.ctex"
+path.etc2="res://.godot/imported/APpanel.png-4da6955580bc4e1a87bd395d6f8076e1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://cockpit/textures/APpanel.png"
-dest_files=["res://.godot/imported/APpanel.png-4da6955580bc4e1a87bd395d6f8076e1.ctex"]
+dest_files=["res://.godot/imported/APpanel.png-4da6955580bc4e1a87bd395d6f8076e1.s3tc.ctex", "res://.godot/imported/APpanel.png-4da6955580bc4e1a87bd395d6f8076e1.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

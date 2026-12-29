@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj11n348nhghg"
-path="res://.godot/imported/OHpanel.png-51060a722ea9e5817591841f3cd32890.ctex"
+path.s3tc="res://.godot/imported/OHpanel.png-51060a722ea9e5817591841f3cd32890.s3tc.ctex"
+path.etc2="res://.godot/imported/OHpanel.png-51060a722ea9e5817591841f3cd32890.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://cockpit/textures/OHpanel.png"
-dest_files=["res://.godot/imported/OHpanel.png-51060a722ea9e5817591841f3cd32890.ctex"]
+dest_files=["res://.godot/imported/OHpanel.png-51060a722ea9e5817591841f3cd32890.s3tc.ctex", "res://.godot/imported/OHpanel.png-51060a722ea9e5817591841f3cd32890.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
