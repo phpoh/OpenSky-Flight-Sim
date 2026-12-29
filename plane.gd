@@ -2593,12 +2593,13 @@ func _physics_process(delta: float) -> void:
 		# 松杆后在空中继续缓慢自动配平，使"松手"等于"保持平飞/当前爬升"；
 		# 接近失速时停止自动抬头，交给失速保护改出。
 		var pitch_key := float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP))
-		if pitch_key > 0.0:
-			pitch_trim = move_toward(pitch_trim, level_trim(-0.03), delta * TRIM_RATE)
-		elif pitch_key < 0.0:
-			pitch_trim = move_toward(pitch_trim, level_trim(0.06), delta * TRIM_RATE)
-		elif not on_ground and aoa < 0.22 and absf(elev_cmd) < 0.01:
-			pitch_trim = move_toward(pitch_trim, level_trim(0.0), delta * 0.10)
+		if (not on_ground or linear_velocity.length() > 30.0):
+			if pitch_key > 0.0:
+				pitch_trim = move_toward(pitch_trim, level_trim(-0.03), delta * TRIM_RATE)
+			elif pitch_key < 0.0:
+				pitch_trim = move_toward(pitch_trim, level_trim(0.06), delta * TRIM_RATE)
+			elif not on_ground and aoa < 0.22 and absf(elev_cmd) < 0.01:
+				pitch_trim = move_toward(pitch_trim, level_trim(0.0), delta * 0.10)
 	# 手动高度保持模式（舱内点击 ALT HOLD 按钮触发）
 	if ap_alt_only and not autopilot and not on_ground:
 		var alt_now := global_position.y - 12.0
@@ -2740,7 +2741,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var thrust_mult := flight_model.thrust_multiplier(flight_model.mach, origin.y)
 	var idle_each := FM.MAX_THRUST_PER_ENG * 0.04
 	var raw_thrust := 2.0 * (idle_each + (FM.MAX_THRUST_PER_ENG - idle_each) * thrust_mult * n2norm * n2norm)
-	var thrust := -raw_thrust * 0.38 * reverser_anim if reverser_anim > 0.05 else raw_thrust
+	# 反推仅在向前滑跑（v·fwd > 1.0 m/s）时产生制动反推力，杜绝静止或刹停后被反推倒飞出去！
+	var v_fwd_cur := v.dot(fwd)
+	var rev_brake_eff := clampf((v_fwd_cur - 0.8) / 3.5, 0.0, 1.0)
+	var thrust := (-raw_thrust * 0.38 * reverser_anim * rev_brake_eff) if reverser_anim > 0.05 else raw_thrust
 	# 实时燃油消耗并缓慢更新飞机质量
 	flight_model.burn_fuel(raw_thrust, state.step)
 	mass = flight_model.current_mass
@@ -2809,8 +2813,9 @@ func _apply_gear(state: PhysicsDirectBodyState3D, xf: Transform3D, b: Basis, fwd
 			long_axis = long_axis.normalized()
 			var lat_axis := n.cross(long_axis).normalized()
 			var vt := pvel - n * vn
-			# 真实轮胎滚阻/刹车摩擦系数（不再依赖油门档位）：滚转 0.014，刹车 0.50
-			var mu_long := 0.50 if brakes else 0.014
+			# 真实轮胎滚阻/刹车摩擦系数：滚转 0.014，刹车 0.50；停稳且 0% 油门自动啮合停机刹防止慢车偷溜
+			var auto_park := (not autopilot) and thr < 0.015 and speed < 2.5
+			var mu_long := 0.50 if (brakes or auto_park) else 0.014
 			var f_long := clampf(-vt.dot(long_axis) * FM.MASS * 2.2, -mu_long * spring, mu_long * spring)
 			var f_lat := clampf(-vt.dot(lat_axis) * FM.MASS * 4.5, -0.75 * spring, 0.75 * spring)
 			state.apply_force(long_axis * f_long + lat_axis * f_lat, offset)
@@ -2843,7 +2848,10 @@ func _apply_gear(state: PhysicsDirectBodyState3D, xf: Transform3D, b: Basis, fwd
 	if on_ground:
 		# 柔和的地面扶正/转向辅助（仅在地面对齐姿态，不再像磁铁吸住）
 		state.apply_torque(fwd * right.y * 1.5e7)
-		var steer := clampf(1.15 - speed / 50.0, 0.2, 1.0)
+		# 真实前轮转向物理：必须存在实际前进/后退滑行速度才能转向！原地静止按 Q/E 只偏转舵面与前轮，绝不原地坦克自转！
+		var v_fwd_g := v.dot(fwd)
+		var roll_auth := clampf((absf(v_fwd_g) - 0.7) / 4.8, 0.0, 1.0) * (1.0 if v_fwd_g >= 0.0 else -1.0)
+		var steer := clampf(1.15 - speed / 50.0, 0.2, 1.0) * roll_auth
 		var yaw_cmd := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 		if autopilot and ap_stage >= 11:
 			# CAT IIIB 通用跑道坐标系前轮转弯：严格把机身压在跑道中线 x_cross=0.00m（兼容香港/深圳全跑道！）
@@ -2855,6 +2863,9 @@ func _apply_gear(state: PhysicsDirectBodyState3D, xf: Transform3D, b: Basis, fwd
 			var he_g := atan2(fn_g.dot(ap_rwy_right), fn_g.dot(ap_rwy_fwd))
 			yaw_cmd = clampf(x_g * 0.065 + vx_g * 0.110 + he_g * 2.6 - ang.dot(up) * 1.45, -1.0, 1.0)
 		state.apply_torque(up * yaw_cmd * 3.4e7 * steer)
+		# 停稳低速时轮胎静态抗扭阻尼，防止原地被侧风或残余角动量吹偏
+		if absf(v_fwd_g) < 2.0:
+			state.apply_torque(-up * ang.dot(up) * 2.8e7)
 		if (not gear_down or absf(right.y) > 0.75) and not was_on_ground and speed > 28.0:
 			hard = true
 	if hard:
