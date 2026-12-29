@@ -390,8 +390,8 @@ func _build_sky() -> void:
 	sun.shadow_enabled = true
 	# 2 splits + 2048 图集（原 4 splits + 4096）：阴影仍保留，显存/填充率大幅下降
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	# 收紧阴影级联距离到 520 m：机体在跑道上的投影清晰度翻倍，同时大幅减少阴影通道提交提升 FPS
-	sun.directional_shadow_max_distance = 520.0
+	# 收紧阴影级联距离到 420 m：机体在跑道上的投影更锐利，同时大幅减少核显阴影通道开销稳锁 60 FPS！
+	sun.directional_shadow_max_distance = 420.0
 	# 消除波音 777 曲面机腹在 Forward+ 下的斜纹阴影自遮挡伪影（shadow acne）
 	sun.shadow_bias = 0.085
 	sun.shadow_normal_bias = 0.14
@@ -463,6 +463,7 @@ func _build_terrain() -> void:
 		sm.set_shader_parameter("detail_normal", grass_normal)
 		sm.set_shader_parameter("terrain_size", TERRAIN_SIZE)
 		sm.set_shader_parameter("terrain_offset", TERRAIN_OFFSET)
+		sm.set_shader_parameter("detail_dist_scale", 0.65)
 		terrain_smat = sm
 		mat = sm
 	else:

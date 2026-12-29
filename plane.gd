@@ -58,7 +58,11 @@ var elev_cmd := 0.0
 var mouse_yaw := 0.0
 var mouse_pitch := 0.0
 var cam_zoom := 1.0
+var cam_zoom_tgt := 1.0
+var _cam_follow_yaw := 0.0
+var _cam_yaw_init := false
 var mouse_freed := false
+var _free_drag := false
 var mouse_yaw_tgt := 0.0
 var mouse_pitch_tgt := 0.0
 var mouse_sens_scale := 1.0
@@ -411,6 +415,11 @@ func reset_flight() -> void:
 	saved_ang = Vector3.ZERO
 	freeze = not running
 	cam_pos = SPAWN_POS + Vector3(0, 12, 68)
+	cam_zoom = 1.0
+	cam_zoom_tgt = 1.0
+	_cam_follow_yaw = 0.0
+	_cam_yaw_init = false
+	_free_drag = false
 
 func _build_hd_aircraft() -> bool:
 	# 加载真实高精度 Boeing 777-300ER 外部 3D 模型（FlightGear 777-300ER，21 个独立铰接部件 + PBR 面板法线）
@@ -1821,50 +1830,87 @@ func _build_audio() -> void:
 	wind_player = null
 
 # ================= 输入 =================
+func _hud_ui_hit(pos: Vector2) -> bool:
+	if hud == null:
+		return false
+	var uiv: Variant = hud.get("ui")
+	if uiv == null or not (uiv is Dictionary):
+		return false
+	var u: Dictionary = uiv
+	for key in ["minimap", "sp", "replay_panel"]:
+		if u.has(key) and u[key] is Control:
+			var ctrl: Control = u[key]
+			if ctrl != null and ctrl.visible and ctrl.get_global_rect().has_point(pos):
+				return true
+	return false
+
 func _input(event: InputEvent) -> void:
 	if not running:
 		return
-	if event is InputEventMouseMotion and mouse_look_active():
+	if event is InputEventMouseMotion:
 		var mot := event as InputEventMouseMotion
-		if _mouse_skip:
-			# 捕获鼠标后的首帧相对位移不可信（macOS 指针重置会产生大跳变），丢弃一次防视角突然跳走
-			_mouse_skip = false
-			return
-		var dx := clampf(mot.relative.x, -48.0, 48.0)
-		var dy := clampf(mot.relative.y, -48.0, 48.0)
-		var sens := (0.0014 if cam_mode == 1 else 0.0021) * mouse_sens_scale
-		mouse_yaw_tgt -= dx * sens
-		mouse_pitch_tgt -= dy * sens
-		if cam_mode == 1:
-			# 座舱内允许抬头看顶板、低头看中央操纵台
-			mouse_yaw_tgt = clampf(mouse_yaw_tgt, -1.35, 1.35)
-			mouse_pitch_tgt = clampf(mouse_pitch_tgt, -0.92, 0.80)
-		else:
-			mouse_pitch_tgt = clampf(mouse_pitch_tgt, -0.85, 1.15)
-	elif event is InputEventMouseButton and event.pressed:
+		if mouse_look_active() or _free_drag:
+			if _mouse_skip:
+				# 捕获鼠标后的首帧相对位移不可信（macOS 指针重置会产生大跳变），丢弃一次防视角突然跳走
+				_mouse_skip = false
+				return
+			# 按向量模长限幅（而非单轴硬截断 48px），保护 macOS 触控板/高速甩鼠标的方向比例不畸变！
+			var rel := mot.relative
+			var rlen := rel.length()
+			if rlen > 220.0:
+				rel *= 220.0 / rlen
+			var sx := (0.0018 if cam_mode == 1 else 0.0026) * mouse_sens_scale
+			var sy := (0.0015 if cam_mode == 1 else 0.0020) * mouse_sens_scale
+			mouse_yaw_tgt -= rel.x * sx
+			if cam_mode == 1:
+				# 座舱内：上移抬头看顶板、下移低头看仪表台
+				mouse_pitch_tgt -= rel.y * sy
+				mouse_yaw_tgt = clampf(mouse_yaw_tgt, -1.42, 1.42)
+				mouse_pitch_tgt = clampf(mouse_pitch_tgt, -0.92, 0.82)
+			else:
+				# 外部环视（精确向量叉积验证：正 pitch 抬高机位俯视，负 pitch 压低机位仰视）：
+				# 鼠标上推(rel.y<0)→视野上仰看天空，鼠标下拉(rel.y>0)→视野俯视机身与地面，与座舱/GTA/MSFS 完全一致！
+				mouse_pitch_tgt = clampf(mouse_pitch_tgt + rel.y * sy, -0.45, 1.22)
+	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if not mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				_free_drag = false
+			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			cam_zoom = clampf(cam_zoom * 0.9, 0.35, 2.8)
 			if cam_mode == 1:
 				camera.fov = clampf(camera.fov - 3.0, 42.0, 85.0)
+			else:
+				cam_zoom_tgt = clampf(cam_zoom_tgt * 0.90, 0.35, 2.8)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			cam_zoom = clampf(cam_zoom * 1.1, 0.35, 2.8)
 			if cam_mode == 1:
 				camera.fov = clampf(camera.fov + 3.0, 42.0, 85.0)
+			else:
+				cam_zoom_tgt = clampf(cam_zoom_tgt * 1.11, 0.35, 2.8)
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			if _hud_ui_hit(mb.position):
+				return
 			set_cam(cam_mode + 1)
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+			mouse_yaw_tgt = 0.0
+			mouse_pitch_tgt = 0.0
+			cam_zoom_tgt = 1.0
 			set_cam(0)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			# 点击小地图 / 自动降落按钮 / 灵敏度滑条 / 回放条时，交给 UI 控件处理，绝不抢占鼠标！
+			if _hud_ui_hit(mb.position):
+				return
 			# 座舱内无论是否释放鼠标，左键直接点击瞄准/悬停的仪表按钮！
 			if cam_mode == 1 and not hovered_ctrl_id.is_empty():
 				_activate_cockpit_control(hovered_ctrl_id)
-			elif replay_active and _replay_panel_hit(mb.position):
-				pass # 回放条交互（播放/进度/退出）不重捕获鼠标
 			elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-				mouse_freed = false
-				_mouse_skip = true
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+				if mouse_freed:
+					# 自由光标状态下按住左键拖拽也可顺滑旋转视角（MSFS 风格）！
+					_free_drag = true
+				else:
+					mouse_freed = false
+					_mouse_skip = true
+					Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func mouse_look_active() -> bool:
 	return running and not mouse_freed
@@ -2958,10 +3004,11 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
 	vel = linear_velocity
-	# 鼠标视角平滑：目标角指数跟随，滤除事件尖峰（与回放镜头共用同一平滑）
-	var _mk := 1.0 - exp(-16.0 * delta)
+	# 单级高响应低延迟鼠标视角平滑（exp(-34*dt)：滤除触控板单帧阶梯同时跟手利落，彻底消除旧版双重滞后黏滞感！）
+	var _mk := 1.0 - exp(-34.0 * delta)
 	mouse_yaw += (mouse_yaw_tgt - mouse_yaw) * _mk
 	mouse_pitch += (mouse_pitch_tgt - mouse_pitch) * _mk
+	cam_zoom += (cam_zoom_tgt - cam_zoom) * (1.0 - exp(-18.0 * delta))
 	# 回放：记录飞行状态（20Hz）或驱动回放播放，两者互斥
 	if replay_active:
 		_replay_step(delta)
@@ -3028,6 +3075,14 @@ func _process(delta: float) -> void:
 		camera.global_position = vpos + vbas * (CKPT_ORIGIN + CKPT_EYE)
 		camera.global_basis = head
 	else:
+		# 核心零抖动相机架构：严格将机位锚定在子帧插值位姿 vpos 上（不再在世界坐标做滞后追赶 lerp，
+		# 彻底消除 150-300 kt 高速飞行与起飞滑跑时，因帧间隔微小波动造成的飞机前后拉扯一抖一抖！）
+		var plane_yaw := atan2(-fwd.x, -fwd.z)
+		if not _cam_yaw_init or absf(wrapf(plane_yaw - _cam_follow_yaw, -PI, PI)) > 1.8:
+			_cam_follow_yaw = plane_yaw
+			_cam_yaw_init = true
+		else:
+			_cam_follow_yaw = lerp_angle(_cam_follow_yaw, plane_yaw, 1.0 - exp(-9.5 * delta))
 		var base := Vector3.ZERO
 		match cam_mode:
 			2:
@@ -3045,36 +3100,36 @@ func _process(delta: float) -> void:
 			8:
 				base = vbas * Vector3(0, -80, 16)
 			_:
-				var yaw := atan2(-fwd.x, -fwd.z)
-				base = Basis(Vector3.UP, yaw) * Vector3(0, 8.5, 62)
+				base = Basis(Vector3.UP, _cam_follow_yaw) * Vector3(0, 8.5, 62)
 		base *= cam_zoom
 		var offset := Basis(Vector3.UP, mouse_yaw) * base
 		var axis := offset.cross(Vector3.UP)
 		axis = Vector3.RIGHT if axis.length_squared() < 0.001 else axis.normalized()
 		offset = Basis(axis, mouse_pitch) * offset
-		var dest := vpos + offset
-		if (dest - cam_pos).length_squared() > 2500.0:
-			cam_pos = dest
-		else:
-			cam_pos = cam_pos.lerp(dest, 1.0 - exp(-22.0 * delta))
+		cam_pos = vpos + offset
+		# 防机位穿入跑道/地面以下
+		if world != null:
+			var g_floor := world.height_at(cam_pos.x, cam_pos.z) + 2.2
+			if cam_pos.y < g_floor:
+				cam_pos.y = g_floor
 		camera.global_position = cam_pos
 		var up_hint := Vector3.UP if offset.y > -8.0 else fwd
-		camera.look_at(vpos + fwd * (16.0 if cam_mode == 0 else 0.0) + Vector3(0, 1.2, 0), up_hint)
-	# ---- 机身振动（仅滑跑高速、失速抖振、接地瞬间，巡航保持丝滑稳定）----
+		camera.look_at(vpos + fwd * (14.0 if cam_mode == 0 else 0.0) + Vector3(0, 1.4, 0), up_hint)
+	# ---- 柔和低频触感微振（取消旧版 10Hz 高频抖动，滑跑起飞与巡航全程丝滑如电影！）----
 	shake_t += delta
 	var shake_amp := 0.0
 	if running and not paused and not crashed:
 		if on_ground:
-			shake_amp += pow(clampf(vel.length() / 85.0, 0.0, 1.0), 2.0) * 0.018
-		elif aoa > 0.245:
-			shake_amp += clampf((aoa - 0.245) * 1.1, 0.0, 0.08)
-		shake_amp += thump * 0.18
-	thump = move_toward(thump, 0.0, delta * 2.4)
+			shake_amp += pow(clampf(vel.length() / 90.0, 0.0, 1.0), 2.0) * 0.0055
+		elif aoa > 0.255:
+			shake_amp += clampf((aoa - 0.255) * 0.75, 0.0, 0.05)
+		shake_amp += thump * 0.14
+	thump = move_toward(thump, 0.0, delta * 2.6)
 	if in_cockpit:
-		shake_amp *= 0.40
+		shake_amp *= 0.45
 	if shake_amp > 0.0002:
-		var n1s := sin(shake_t * 38.0) * 0.6 + sin(shake_t * 63.0 + 1.3) * 0.4
-		var n2s := sin(shake_t * 47.0 + 2.1) * 0.6 + sin(shake_t * 79.0 + 0.4) * 0.4
+		var n1s := sin(shake_t * 16.0) * 0.65 + sin(shake_t * 27.0 + 1.3) * 0.35
+		var n2s := sin(shake_t * 19.0 + 2.1) * 0.65 + sin(shake_t * 31.0 + 0.4) * 0.35
 		camera.global_position += vbas * Vector3(n1s, n2s, 0.0) * shake_amp
 	_update_cockpit_interaction()
 	if running and not paused and not crashed:

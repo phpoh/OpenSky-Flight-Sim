@@ -2,7 +2,7 @@
 
 # ✈️ OpenSky Flight 3D (模拟飞行 3D)
 
-### **高写实开源 3D 飞行模拟器 · Boeing 777-300ER · 香港赤鱲角 (VHHH) 真实卫星地景 · 120 Hz 6-DOF 物理**
+### **高写实开源 3D 飞行模拟器 · Boeing 777-300ER · 72 km 粤港澳大湾区（香港 VHHH + 维港 + 深圳 ZGSZ）实景 · 120 Hz 6-DOF 物理**
 
 [![AI Built](https://img.shields.io/badge/100%25_Built_by-AI-ff6b35?style=for-the-badge&logo=sparkles&logoColor=white)](#-重要声明--important-notice)
 [![License](https://img.shields.io/badge/Code_License-MIT_(Free_to_Use)-22c55e?style=for-the-badge)](./LICENSE)
@@ -14,7 +14,7 @@
 
 <br/>
 
-<img src="docs/screenshots/04_gear_retract.jpg" alt="OpenSky Flight 3D - Boeing 777-300ER Landing Gear Retraction over Hong Kong VHHH" width="100%" />
+<img src="docs/screenshots/04_gear_retract.jpg" alt="OpenSky Flight 3D - Boeing 777-300ER Flying Over Hong Kong Victoria Harbour Skyline" width="100%" />
 
 </div>
 
@@ -38,32 +38,42 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/06_aerial_panorama.jpg" alt="Hong Kong VHHH 3-Runway Island Aerial Panorama" />
-      <p align="center"><b>高空巡航全景</b>：香港赤鱲角 (VHHH) 4K + Zoom-16 超清卫星三跑道岛、大屿山 892m 山脉、货轮尾迹与 Mie 阳光大气散射</p>
+      <img src="docs/screenshots/06_aerial_panorama.jpg" alt="Hong Kong VHHH 3-Runway Island & 3D Fleet Aerial Panorama" />
+      <p align="center"><b>香港赤鱲角机场 VHHH 全景</b>：全部 3 条真实 3D 跑道（07R/07C/07L）、诺曼·福斯特弧形银顶 T1/中场廊、61 架多航司 3D 停场客机与右下角 GTA 实景小地图</p>
     </td>
     <td width="50%">
       <img src="docs/screenshots/07_cockpit_interactive.jpg" alt="Interactive 3D Boeing 777 Cockpit" />
-      <p align="center"><b>可交互 3D 波音 777 驾驶舱</b>：实时 PFD / ND / EICAS 屏幕、16 处可点击发光开关/手柄（MCP、起落架、襟翼、顶板灯光）</p>
+      <p align="center"><b>可交互 3D 波音 777 驾驶舱（60 FPS）</b>：实时 PFD / 大湾区 ND 导航雷达 / EICAS、16 处可点击发光开关/手柄与窗外多航司 3D 停场机队</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/05_departure_bridge.jpg" alt="Departure Over Hong Kong Cable-Stayed Bridge" />
-      <p align="center"><b>起飞爬升俯瞰</b>：赤鱲角东北海峡双塔 H 型跨海斜拉大桥、立体阳光 3D 积云、深蓝动态南海与翡翠浅滩</p>
+      <img src="docs/screenshots/09_shenzhen_skyline.jpg" alt="Shenzhen Bay Bridge, Spring Bamboo & Ping An 599m Skyline" />
+      <p align="center"><b>飞越深港分界 · 深圳湾与福田天际线</b>：深圳湾大桥、华润春笋 (392m)、平安金融中心 (599m)；越过深港分界线后右下角小地图自动切换琥珀色「深圳」片区徽章</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/01_runway_hero.jpg" alt="Runway 07R Hero View" />
-      <p align="center"><b>07R 跑道起飞对正</b>：航空细沥青橡胶擦痕、ICAO Cat III 嵌入式跑道中线灯、实时动态 PAPI 下滑坡度灯、航站楼与停场机队</p>
+      <img src="docs/screenshots/10_szx_airport_approach.jpg" alt="Shenzhen Bao'an Airport ZGSZ Final Approach" />
+      <p align="center"><b>深圳宝安国际机场 (ZGSZ) 进近</b>：3 条可起降真实跑道（15/33、16L/34R、16R/34L）、标志性“大飞鱼”T3 航站楼、X 形卫星厅与 CAT IIIB 自动降落</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/08_golden_sunset.jpg" alt="Golden Hour Sunset Over Hong Kong VHHH" />
-      <p align="center"><b>黄金日落模式（按 N 实时切换）</b>：低角度落日金光掠过 777 机身与海面、暖橙积云与港岛山脊暮霭</p>
+      <img src="docs/screenshots/05_departure_bridge.jpg" alt="Hong Kong Tsing Ma Bridge & Kowloon Skyline" />
+      <p align="center"><b>青马大桥 & 汲水门大桥低空飞越</b>：双塔悬索/斜拉世界级跨海大桥、葵涌货柜码头、远处西九龙 ICC 与香港岛山脊</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/08_golden_sunset.jpg" alt="Golden Hour Sunset Over Victoria Harbour" />
+      <p align="center"><b>维多利亚港黄金日落（按 N 切换）</b>：低角度落日金光掠过 25,871 栋真实 OSM 香港建筑群、玻璃幕墙菲涅尔反光与维港航行货轮尾迹</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/03_plane_front.jpg" alt="Cathay Pacific Boeing 777-300ER on VHHH Runway 07R" />
+      <p align="center"><b>国泰航空 Boeing 777-300ER 跑道特写</b>：2K PBR 航空清漆蒙皮与铆钉法线、HAECO 维修机库群、真实 3D 停场客机与实景小地图</p>
     </td>
     <td width="50%">
       <img src="docs/screenshots/02_wing_detail.jpg" alt="Wing Flaps and 6-Wheel Bogie Detail" />
-      <p align="center"><b>机翼舵面与 6 轮主起落架特写</b>：内/外侧双缝襟翼 + 襟副翼（Flaperon）同步下垂联动、6 轮小车式主起落架零穿模</p>
+      <p align="center"><b>机翼舵面与 6 轮主起落架特写</b>：内/外侧双缝襟翼 + 襟副翼（Flaperon）同步下垂联动、6 轮小车式主起落架与金属 GE90 短舱</p>
     </td>
   </tr>
 </table>
@@ -72,14 +82,11 @@
 
 ## ✨ 核心特性
 
-### 🌍 1. 真实世界 4K 卫星正射影像 + 16-bit DEM 地景引擎
-- **双精度分层卫星地景**：外圈 26×26 km 采用 Esri World Imagery **4096×4096** 卫星正射影像 + AWS Terrarium 16-bit 真实高程与 **2048×2048 世界空间 DEM 法线贴图**；机场核心区 4.8×4.8 km 自动叠加 **Zoom-16（2.2 m/像素）超清卫星层**。
-- **自定义 PBR 渲染管线（`shaders/`）**：
-  - `terrain.gdshader`：三尺度近/中/远距离微细节与法线融合（低空无拉伸模糊、高空山脊清晰）、陡坡岩壁、Mie 太阳前向散射大气透视。
-  - `water.gdshader`：五层解析海浪法线、Schlick 菲涅尔反射、太阳波光路径、海岸浅滩翡翠色与拍岸白浪。
-  - `runway.gdshader` & `verge.gdshader`：航空细沥青、接地区自然轮胎橡胶擦痕、边缘羽化机场草带。
-  - `cloud.gdshader`：38 组 3D 分层阳光积云（暖白向阳云顶 + 冷蓝云底，近距柔和淡出）。
-- **一键切换全球任意真实机场**：内置 Python 地景生成流水线（[fetch_real_scenery.py](./tools/fetch_real_scenery.py) & [upgrade_scenery_hd.py](./tools/upgrade_scenery_hd.py)），修改经纬度与跑道航向即可自动生成全球任意机场与周边 26 km 真实地景！
+### 🌍 1. 72×72 km 粤港澳大湾区实景地景 + 25,871 栋真实 OSM 建筑 + 双国际枢纽机场
+- **双精度分层卫星地景**：72×72 km 4K Esri 卫星正射影像 + 原生 1025² 16-bit DEM 真实高程 + 5 块 2K 超清靶向区域（香港赤鱲角机场、香港维多利亚港、深圳湾/南山、深圳福田 CBD、深圳宝安机场）。
+- **彻底告别“贴纸飞机”**：自动清除卫星图上的平面 2D 停场贴纸飞机，在 VHHH 与 ZGSZ 部署 **61 架多航司 3D 宽体机队（国泰/港航/南航/深航/新航/DHL/UPS 等）+ 42 座 3D 廊桥 + 软接触阴影**，全 6 条跑道（VHHH 3 条 + ZGSZ 3 条）均配备 3D 航空沥青与完整可降落碰撞。
+- **GTA 风格右下角实景卫星小地图（`minimap.gd`）**：实时旋转航向朝上（`Shift+Tab` / 右键切正北朝上、`Tab` / 左键切换缩放与自动缩放），越过深港分界线自动切换 **「香港 / 深圳」双色徽章与实时片区名**，叠加实时航迹、跑道矢量、ILS 进近航线与边缘吸附机场方向标。
+- **自定义 PBR 渲染管线（`shaders/`）**：`terrain.gdshader`（含零额外采样近景微起伏法线）、`building.gdshader`（瑞利+米氏大气透视、街道底部 AO、玻璃菲涅尔天空反射与暮色暖光亮窗）、`water.gdshader`、`runway.gdshader`、`apron.gdshader`、`verge.gdshader`、`cloud.gdshader`。
 
 ### ✈️ 2. 37 部件全铰接波音 777-300ER 与可交互 3D 座舱
 - **真实 3D 机械联动**：
@@ -94,10 +101,10 @@
 - **丝滑零抖动渲染架构**：物理引擎严格运行于 **120 Hz**（与 60 Hz 屏幕严格 2:1 整数同步）+ 独立视觉根节点子帧位姿插值，彻底告别步进卡顿感。
 - **油气支柱非线性悬挂 & 着陆评分**：压缩/回弹非对称阻尼杜绝弹跳，落地自动播报下沉率与评级（如 `TOUCHDOWN -85 FPM · BUTTER 丝滑接地`）。
 
-### 🔊 4. 零循环重型宽体涡扇实时 DSP 音频引擎（[audio.gd](./audio.gd)）
-- 全程使用 Godot `AudioStreamGenerator` 逐采样实时合成 **GE90 / Trent 900 级重型宽体涡扇声场**：
-  - 28–88 Hz 超低频核心轰鸣 + 95–420 Hz 宽带喷流咆哮 + 62–184 Hz 宽体大直径风扇标志性低沉 Buzzsaw 共鸣（双发微失谐自然拍频）+ 地面反推轰鸣 + 气动风噪。
-  - 三尺度独立随机游走湍流调制，**数学上永不重复、无任何循环接缝**；配合一次性真实接地轮胎声、襟翼液压声与座舱机械开关声。
+### 🔊 4. GE90-115B 频谱重合成 + 实时涡扇 DSP 音频引擎（[audio.gd](./audio.gd)）& 自动黑匣子日志（[flight_logger.gd](./flight_logger.gd)）
+- **GE90-115B 宽体涡扇声场**：参考真实 Boeing 777-300ER CC0 实录声学包络经 FFT 随机相位循环重合成 4 层无颗粒抖动宽频底噪，叠加实时扫频涵道共振、Chebyshev 12 阶超音速风扇锯齿啸叫（Buzzsaw）与视角/推力动态低通滤波，加速至 TOGA 推力浑厚震撼。
+- **CAT IIIB 精准自动降落（`L` 键）**：自动识别最近机场跑道（VHHH 07R/25L 或 ZGSZ 15/33），48° 航向道截获 + 临界阻尼二阶航向道闭环 + 3.0° 下滑道 + 25 m RA 指数拉平与主动去蟹角，实测停稳偏心 < 0.5 m。
+- **自动飞行黑匣子日志**：每次飞行自动保存 5 Hz 遥测 CSV 与关键事件日志到 `飞行日志/` 目录，便于复盘着陆精度、姿态与性能。
 
 ---
 

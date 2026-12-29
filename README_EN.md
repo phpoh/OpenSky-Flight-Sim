@@ -2,7 +2,7 @@
 
 # ✈️ OpenSky Flight 3D
 
-### **Photorealistic Open-Source 3D Flight Simulator · Boeing 777-300ER · Real 4K Hong Kong (VHHH) Satellite Scenery · 120 Hz 6-DOF Physics**
+### **Photorealistic Open-Source 3D Flight Simulator · Boeing 777-300ER · 72 km Hong Kong (VHHH / Victoria Harbour) & Shenzhen (CBD / ZGSZ) Real Scenery · 120 Hz 6-DOF Physics**
 
 [![AI Built](https://img.shields.io/badge/100%25_Built_by-AI-ff6b35?style=for-the-badge&logo=sparkles&logoColor=white)](#-important-notice)
 [![License](https://img.shields.io/badge/Code_License-MIT_(Free_to_Use)-22c55e?style=for-the-badge)](./LICENSE)
@@ -14,7 +14,7 @@
 
 <br/>
 
-<img src="docs/screenshots/04_gear_retract.jpg" alt="OpenSky Flight 3D - Boeing 777-300ER Gear Retraction over Hong Kong VHHH" width="100%" />
+<img src="docs/screenshots/04_gear_retract.jpg" alt="OpenSky Flight 3D - Boeing 777-300ER Soaring Over Hong Kong Victoria Harbour" width="100%" />
 
 </div>
 
@@ -37,22 +37,32 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/06_aerial_panorama.jpg" alt="Hong Kong VHHH Aerial Panorama" />
-      <p align="center"><b>High-Altitude Cruise</b> — Real 4K + Zoom-16 (2.2 m/px) Hong Kong VHHH 3-runway island, 892 m Lantau peaks, ocean cargo ships & Mie solar haze</p>
+      <img src="docs/screenshots/06_aerial_panorama.jpg" alt="Hong Kong VHHH 3-Runway Aerial Panorama" />
+      <p align="center"><b>Hong Kong VHHH 3-Runway Hub</b> — All 3 playable 3D runways (07R/07C/07L), Norman Foster vaulted T1/Midfield, 61 multi-livery 3D airliners & GTA-style satellite minimap</p>
     </td>
     <td width="50%">
       <img src="docs/screenshots/07_cockpit_interactive.jpg" alt="Interactive 3D Boeing 777 Cockpit" />
-      <p align="center"><b>Interactive 3D 777 Flight Deck</b> — Live PFD/ND/EICAS displays & 16 clickable illuminated cockpit switches/levers</p>
+      <p align="center"><b>Interactive 3D 777 Flight Deck (60 FPS)</b> — Live PFD/ND/EICAS displays, 16 clickable illuminated switches/levers & real 3D parked fleet outside the windshield</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/05_departure_bridge.jpg" alt="Departure Over Bridge and Clouds" />
-      <p align="center"><b>Departure Climb</b> — Cable-stayed twin-pylon Hong Kong bridge, sunlit 3D cumulus clouds, deep sapphire ocean & turquoise shallows</p>
+      <img src="docs/screenshots/09_shenzhen_skyline.jpg" alt="Shenzhen Bay & Futian Ping An Skyline" />
+      <p align="center"><b>Cross-Border Shenzhen Skyline</b> — Shenzhen Bay Bridge, Spring Bamboo (392 m), Ping An (599 m) & automatic amber "SZ" minimap badge across the border</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/01_runway_hero.jpg" alt="Runway 07R Alignment" />
-      <p align="center"><b>Runway 07R Takeoff</b> — Weathered asphalt rubber deposits, ICAO Cat III centerline lights, live dynamic PAPI, Terminal 1 & parked fleet</p>
+      <img src="docs/screenshots/10_szx_airport_approach.jpg" alt="Shenzhen Bao'an Airport ZGSZ Final Approach" />
+      <p align="center"><b>Shenzhen Bao'an Airport (ZGSZ) Approach</b> — 3 landable 3D runways, iconic Manta Ray T3 & X-Satellite Hall with CAT IIIB precision autoland</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/05_departure_bridge.jpg" alt="Hong Kong Tsing Ma Bridge & Kowloon" />
+      <p align="center"><b>Tsing Ma & Kap Shui Mun Bridges</b> — World-class suspension & cable-stayed bridges, Kwai Chung container port & Kowloon/Victoria Harbour skyline</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/08_golden_sunset.jpg" alt="Golden Sunset Over Victoria Harbour" />
+      <p align="center"><b>Golden-Hour Victoria Harbour (Press N)</b> — 25,871 real OSM buildings with Rayleigh+Mie aerial haze, Fresnel glass reflections & moving cargo ships</p>
     </td>
   </tr>
 </table>

@@ -13,6 +13,8 @@ var ui := {}
 var menu: CenterContainer
 var tick := 0.0
 var help_visible := true
+var minimap_visible := true
+var minimap: FlightMinimap
 var fps_tick := 0.0
 var msg_t := 0.0
 var _g_load := 1.0
@@ -239,8 +241,15 @@ func _ready() -> void:
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ui.cam = _label(Loc.t("cam_prefix") + Loc.t("view_0"), 12, Color(0.55, 0.64, 0.72), root)
 	ui.cam.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_set_offsets(ui.cam, -200, -48, -20, -20)
+	_set_offsets(ui.cam, -260, -38, -20, -14)
 	ui.cam.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# GTA 风格右下角实景卫星小地图（自动识别香港 / 深圳 + 实时航迹 + 机场跑道 + Tab 缩放/转向）
+	minimap = FlightMinimap.new()
+	minimap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_set_offsets(minimap, -288, -276, -20, -44)
+	root.add_child(minimap)
+	minimap.setup(plane, font)
+	ui.minimap = minimap
 	# 座舱交互中心准星点 + 悬停按钮标签（仅座舱视角显示，绝不遮挡仪表）
 	var ret := Label.new()
 	ret.text = "·"
@@ -393,13 +402,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		help_visible = not help_visible
 		if ui.has("hp"):
 			ui.hp.visible = help_visible and int(_pv("cam_mode")) != 1
+	elif k.physical_keycode == KEY_TAB:
+		if is_instance_valid(minimap):
+			if k.shift_pressed:
+				minimap.toggle_north_up()
+			else:
+				minimap.cycle_zoom()
+	elif k.physical_keycode == KEY_K:
+		minimap_visible = not minimap_visible
+		if is_instance_valid(minimap):
+			minimap.visible = minimap_visible
 
-# ---------- 自适应质量调节器（极限优化档：帧率跌破 60 时逐级收紧细节，稳住 60 帧） ----------
-const GOV_DETAIL := [1.0, 0.65, 0.4, 0.22, 0.14, 0.09]
-const GOV_RANGE := [1.0, 0.92, 0.82, 0.72, 0.60, 0.50]
+# ---------- 自适应质量调节器（零重分配卡顿：严禁飞行中动态缩放渲染分辨率！） ----------
+const GOV_DETAIL := [1.0, 0.72, 0.48, 0.30, 0.20, 0.14]
+const GOV_RANGE := [1.0, 0.94, 0.86, 0.78, 0.70, 0.62]
 const GOV_SHADOW := [520.0, 460.0, 380.0, 300.0, 220.0, 180.0]
-const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # 简单地面模式已禁用：保画质，深档只收细纹门控/可视距离/阴影距离
-const GOV_RES := [1.0, 1.0, 1.0, 0.88, 0.72, 0.58]  # 内部渲染分辨率比：仅最深三档启用（全屏原生分辨率撑不住60时保帧率，窗口模式不触发）
+const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const GOV_RES := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]  # 锁定 1.0 原生分辨率：彻底杜绝起飞/飞行中 Vulkan 帧缓冲重分配掉帧抖动！
 var _gov_level := 0
 var _gov_acc := 0.0
 var _gov_frames := 0
@@ -413,7 +432,6 @@ var _gov_last_change := -10.0
 func _gov_apply() -> void:
 	if plane != null and plane.world != null:
 		plane.world.set_perf(GOV_DETAIL[_gov_level], GOV_RANGE[_gov_level], GOV_SHADOW[_gov_level], GOV_SIMPLE[_gov_level])
-	get_tree().root.scaling_3d_scale = GOV_RES[_gov_level]
 
 func _gov_update(delta: float) -> void:
 	if not _gov_checked:
@@ -422,31 +440,17 @@ func _gov_update(delta: float) -> void:
 	if _gov_off:
 		return
 	_gov_elapsed += delta
-	if _gov_elapsed < 2.0:
+	if _gov_elapsed < 3.0:
 		return
-	# 大窗口（全屏原生分辨率）直接进 2 级：像素吞吐压力显著高于窗口模式，免去爬坡期的掉帧窗口；
-	# 2 级仍保持原生渲染分辨率，深档手段只在帧率持续不达标时逐级启用
-	if not _gov_big_checked:
-		_gov_big_checked = true
-		if DisplayServer.window_get_size().y >= 1300 and _gov_level < 2:
-			_gov_level = 2
-			_gov_apply()
-	# 起飞滑跑预升档：地面高速滚动时直接拉到 2 级（全屏大窗口 3 级），覆盖前半程最卡的加速段
-	if _pb("on_ground") and _pv3("linear_velocity").length() > 50.0:
-		var floor_lvl := 3 if DisplayServer.window_get_size().y >= 1300 else 2
-		if _gov_level < floor_lvl:
-			_gov_level = floor_lvl
-			_gov_apply()
 	_gov_acc += delta
 	_gov_frames += 1
-	if _gov_acc < 0.5:
+	if _gov_acc < 1.0:
 		return
 	var avg := _gov_acc / float(maxi(_gov_frames, 1))
 	_gov_acc = 0.0
 	_gov_frames = 0
-	# 迟滞：升档需距上次变化 >0.8s（严重掉帧 >24ms 例外），降档需 >4s 且持续满帧 2s，
-	# 避免档位来回跳（分辨率切换会引起一次性重分配 hitch，加重体感不稳定）
-	if avg > 0.0172 and _gov_level < GOV_DETAIL.size() - 1 and (_gov_elapsed - _gov_last_change > 0.8 or avg > 0.024):
+	# 仅持续跌破 46 FPS (>21.8ms) 时平滑微调阴影/细节距离，绝不在 55-60 FPS 区间来回跳档引起画面抖动！
+	if avg > 0.0218 and _gov_level < GOV_DETAIL.size() - 1 and _gov_elapsed - _gov_last_change > 2.0:
 		_gov_level += 1
 		_gov_last_change = _gov_elapsed
 		_gov_good_windows = 0
@@ -527,6 +531,9 @@ func _process(delta: float) -> void:
 				ui[key].visible = not cockpit
 		if ui.has("hp"):
 			ui.hp.visible = help_visible and not cockpit
+		if is_instance_valid(minimap):
+			minimap.plane = plane
+			minimap.visible = minimap_visible and not menu.visible
 		ui.cam.text = Loc.t("cam_prefix") + Loc.t("view_%d" % clampi(cam, 0, 8))
 		# 飞行数据
 		var mach_v := float(fm.mach) if fm != null else 0.0
