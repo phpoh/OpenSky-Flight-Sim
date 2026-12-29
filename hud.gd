@@ -215,10 +215,10 @@ func _ready() -> void:
 	ui.fps.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_set_offsets(ui.fps, -180, 18, -20, 42)
 	ui.fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	# 飞行数据：G 力 / 迎角 / 发动机 / 风（右上，显式偏移保证可见）
+	# 飞行数据：G 力 / 迎角 / 发动机 / 风 / 大湾区地标导航（右上）
 	var fp := _panel(root)
 	fp.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_set_offsets(fp, -340, 58, -20, 184)
+	_set_offsets(fp, -365, 58, -20, 210)
 	ui.fp = fp
 	var fvb := VBoxContainer.new()
 	fvb.add_theme_constant_override("separation", 3)
@@ -228,6 +228,7 @@ func _ready() -> void:
 	ui.aoa2 = _label("AoA 0.0°   δe Trim +0.0°", 11, Color(0.62, 0.72, 0.80), fvb)
 	ui.n2 = _label("N2 60.0%   EGT 480°C", 11, Color(0.62, 0.72, 0.80), fvb)
 	ui.wind = _label("WIND 252° / 11 KT", 11, Color(0.62, 0.72, 0.80), fvb)
+	ui.nav = _label("NAV · 维港 24km · 深圳机场 39km", 11, Color(0.52, 0.86, 0.96), fvb)
 	# 操作提示（左下）
 	var hp := _panel(root)
 	hp.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -394,8 +395,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			ui.hp.visible = help_visible and int(_pv("cam_mode")) != 1
 
 # ---------- 自适应质量调节器（极限优化档：帧率跌破 60 时逐级收紧细节，稳住 60 帧） ----------
-const GOV_DETAIL := [1.0, 0.65, 0.4, 0.22, 0.12, 0.06]
-const GOV_RANGE := [1.0, 0.85, 0.68, 0.52, 0.4, 0.32]
+const GOV_DETAIL := [1.0, 0.65, 0.4, 0.22, 0.14, 0.09]
+const GOV_RANGE := [1.0, 0.92, 0.82, 0.72, 0.60, 0.50]
 const GOV_SHADOW := [520.0, 460.0, 380.0, 300.0, 220.0, 180.0]
 const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # 简单地面模式已禁用：保画质，深档只收细纹门控/可视距离/阴影距离
 const GOV_RES := [1.0, 1.0, 1.0, 0.88, 0.72, 0.58]  # 内部渲染分辨率比：仅最深三档启用（全屏原生分辨率撑不住60时保帧率，窗口模式不触发）
@@ -544,6 +545,17 @@ func _process(delta: float) -> void:
 		if plane != null and plane.world != null:
 			tname = "  ·  " + plane.world.time_mode_name()
 		ui.wind.text = "WIND %03d° / %.0f KT%s" % [roundi(wdir), wspd, tname]
+		# 实时显示维多利亚港与深圳宝安机场的相对航向与距离，方便玩家随时巡航打卡两地
+		if ui.has("nav"):
+			var pp := _pos()
+			var d_hk := Vector2(7800.0 - pp.x, -23500.0 - pp.z)
+			var b_hk := roundi(fposmod(rad_to_deg(atan2(d_hk.x, -d_hk.y)), 360.0))
+			var d_sz := Vector2(-39225.0 - pp.x, 73.0 - pp.z)
+			var b_sz := roundi(fposmod(rad_to_deg(atan2(d_sz.x, -d_sz.y)), 360.0))
+			if Loc.lang == "en":
+				ui.nav.text = "HK %03d°/%.1fkm  ·  SZX %03d°/%.1fkm" % [b_hk, d_hk.length() * 0.001, b_sz, d_sz.length() * 0.001]
+			else:
+				ui.nav.text = "维港 %03d°/%.1fkm  ·  深圳机场 %03d°/%.1fkm" % [b_hk, d_hk.length() * 0.001, b_sz, d_sz.length() * 0.001]
 		var gear_s := "DOWN" if _pb("gear_down", true) else "UP"
 		var ap := _pb("autopilot")
 		var ap_s := ""

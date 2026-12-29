@@ -15,6 +15,7 @@ build/
 optimizer_daemon.sh
 optimize_daemon.log
 tools/.tile_cache/
+tools/.osm_cache/
 docs/screenshots_dev/
 __pycache__/
 *.pyc

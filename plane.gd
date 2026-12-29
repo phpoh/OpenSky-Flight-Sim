@@ -292,7 +292,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = 68.0
 	camera.near = 0.3
-	camera.far = 60000
+	camera.far = 92000
 	camera.current = true
 	get_tree().root.add_child.call_deferred(camera)
 	_setup_physics()
@@ -412,9 +412,10 @@ func _build_hd_aircraft() -> bool:
 		return false
 	var parts: Dictionary = parsed
 
-	# 构建 6 套真实 PBR 材质（高光泽清漆涂装 + 面板法线、抛光进气道镀铬、反光座舱玻璃、哑光轮胎、金属件）
+	# 构建 6 套实拍录像级 PBR 材质（高光航空聚氨酯清漆 + 2K 蒙皮铆钉法线 + 2K 粗糙度贴图）
 	var liv_tex: Texture2D = load("res://assets/aircraft/livery_cpa.png")
 	var liv_nor: Texture2D = load("res://assets/aircraft/livery_normal.png")
+	var liv_rough: Texture2D = load("res://assets/aircraft/livery_roughness.png") if ResourceLoader.exists("res://assets/aircraft/livery_roughness.png") else null
 
 	var mat_livery := StandardMaterial3D.new()
 	mat_livery.albedo_color = Color(1.0, 1.0, 1.0)
@@ -422,37 +423,42 @@ func _build_hd_aircraft() -> bool:
 	if liv_nor != null:
 		mat_livery.normal_enabled = true
 		mat_livery.normal_texture = liv_nor
-		mat_livery.normal_scale = 0.35
-	mat_livery.roughness = 0.32
-	mat_livery.metallic = 0.10
+		mat_livery.normal_scale = 0.45
+	if liv_rough != null:
+		mat_livery.roughness_texture = liv_rough
+		mat_livery.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		mat_livery.roughness = 1.0
+	else:
+		mat_livery.roughness = 0.30
+	mat_livery.metallic = 0.12
 	mat_livery.clearcoat_enabled = true
-	mat_livery.clearcoat = 0.45
-	mat_livery.clearcoat_roughness = 0.20
+	mat_livery.clearcoat = 0.55
+	mat_livery.clearcoat_roughness = 0.16
 	mat_livery.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat_livery.cull_mode = BaseMaterial3D.CULL_BACK
 
 	var mat_chrome := StandardMaterial3D.new()
-	mat_chrome.albedo_color = Color(0.84, 0.87, 0.90)
-	mat_chrome.roughness = 0.14
-	mat_chrome.metallic = 0.88
+	mat_chrome.albedo_color = Color(0.88, 0.90, 0.93)
+	mat_chrome.roughness = 0.10
+	mat_chrome.metallic = 0.94
 
 	var mat_glass := StandardMaterial3D.new()
-	mat_glass.albedo_color = Color(0.04, 0.08, 0.13)
-	mat_glass.roughness = 0.05
-	mat_glass.metallic = 0.35
+	mat_glass.albedo_color = Color(0.03, 0.08, 0.13)
+	mat_glass.roughness = 0.04
+	mat_glass.metallic = 0.40
 	mat_glass.clearcoat_enabled = true
-	mat_glass.clearcoat = 0.85
-	mat_glass.clearcoat_roughness = 0.05
+	mat_glass.clearcoat = 0.92
+	mat_glass.clearcoat_roughness = 0.04
 
 	var mat_rubber := StandardMaterial3D.new()
-	mat_rubber.albedo_color = Color(0.065, 0.07, 0.075)
-	mat_rubber.roughness = 0.94
+	mat_rubber.albedo_color = Color(0.055, 0.06, 0.065)
+	mat_rubber.roughness = 0.95
 	mat_rubber.metallic = 0.0
 
 	var mat_dark := StandardMaterial3D.new()
-	mat_dark.albedo_color = Color(0.14, 0.15, 0.17)
-	mat_dark.roughness = 0.55
-	mat_dark.metallic = 0.25
+	mat_dark.albedo_color = Color(0.13, 0.14, 0.16)
+	mat_dark.roughness = 0.50
+	mat_dark.metallic = 0.32
 
 	# 舱门内侧材质：浅灰绿锌铬涂层（避免收放中段整块黑色垂板）
 	var mat_door := StandardMaterial3D.new()
@@ -461,9 +467,9 @@ func _build_hd_aircraft() -> bool:
 	mat_door.metallic = 0.15
 
 	var mat_metal := StandardMaterial3D.new()
-	mat_metal.albedo_color = Color(0.68, 0.71, 0.74)
-	mat_metal.roughness = 0.30
-	mat_metal.metallic = 0.62
+	mat_metal.albedo_color = Color(0.72, 0.75, 0.78)
+	mat_metal.roughness = 0.24
+	mat_metal.metallic = 0.74
 
 	var mat_map := {
 		"mat_livery": mat_livery,

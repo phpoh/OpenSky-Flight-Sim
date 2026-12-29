@@ -439,28 +439,35 @@ func _draw_nd() -> void:
 			_textc(lp2.x, lp2.y + 5, "%02d" % int(h / 10), 12, C_GREEN)
 	draw_arc(center, radius, 0.0, TAU, 80, C_GREEN, 1.5, true)
 
-	# 计划航线（真方位/距离）
-	var wpts: Array = [
-		[3.0, 4.0, "RW27L"],
-		[24.0, 16.0, "WPT-A"],
-		[338.0, 28.0, "KSEA"],
-		[62.0, 33.0, "VOR-B"],
-		[295.0, 36.0, "WPT-C"],
-	]
+	# 粤港澳大湾区实时航路点（根据飞机当前世界坐标实时换算方位与海里距离！）
+	var ppos := Vector3.ZERO
+	if plane != null:
+		ppos = plane.global_position
+	var dyn_pts: Array = []
+	for wp_d in WorldGBA.WAYPOINTS:
+		var tpos: Vector3 = wp_d["pos"]
+		var dx := tpos.x - ppos.x
+		var dz := tpos.z - ppos.z
+		var dist_nm := sqrt(dx * dx + dz * dz) / 1852.0
+		var brg := fposmod(rad_to_deg(atan2(dx, -dz)), 360.0)
+		dyn_pts.append([brg, dist_nm, String(wp_d["id"])])
 	var last := center
-	for w in wpts:
+	for w in dyn_pts:
 		var wp := _nd_pos(center, float(w[0]), float(w[1]), range_nm, radius)
-		draw_line(last, wp, Color(0.28, 0.86, 0.50, 0.75), 1.4, true)
-		last = wp
-	for w in wpts:
+		if String(w[2]) in ["VHHH", "VHARB", "SZBAY", "ZGSZ"]:
+			draw_line(last, wp, Color(0.28, 0.86, 0.50, 0.68), 1.4, true)
+			last = wp
+	for w in dyn_pts:
 		var wp := _nd_pos(center, float(w[0]), float(w[1]), range_nm, radius)
-		if wp.y < 52.0 or wp.y > 320.0 or wp.x < 12.0 or wp.x > 500.0:
+		if wp.y < 50.0 or wp.y > 320.0 or wp.x < 12.0 or wp.x > 500.0:
 			continue
+		var is_apt: bool = String(w[2]) in ["VHHH", "ZGSZ"]
+		var col := C_MAGENTA if is_apt else C_CYAN
 		draw_colored_polygon(PackedVector2Array([
 			wp + Vector2(0, -5), wp + Vector2(5, 0), wp + Vector2(0, 5), wp + Vector2(-5, 0)
-		]), C_CYAN)
-		_text(Vector2(wp.x + 8, wp.y - 10), w[2], 11, C_CYAN)
-		_text(Vector2(wp.x + 8, wp.y + 2), "FL%d" % roundi(100.0 + float(w[1]) * 2.0), 9, C_DIM)
+		]), col)
+		_text(Vector2(wp.x + 8, wp.y - 9), String(w[2]), 11, col)
+		_text(Vector2(wp.x + 8, wp.y + 3), "%.1fNM" % float(w[1]), 9, C_DIM)
 
 	# 航向选择游标（洋红三角，位于方位圈上）
 	var sel := fposmod(float(roundi(hdg / 10.0) * 10), 360.0)

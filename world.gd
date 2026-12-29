@@ -4,8 +4,9 @@ extends Node3D
 ## 香港赤鱲角 (VHHH) + 大屿山真实 16-bit DEM & 4K 卫星正射影像 + GPU PBR 着色器
 
 const AIRPORT_Y := 12.0
-const TERRAIN_SIZE := 26000.0
-const DEM_RES := 513
+const TERRAIN_SIZE := 72000.0
+const TERRAIN_OFFSET := Vector2(-14000.0, -12000.0)
+const DEM_RES := 1025
 
 # 真实素材：只在 _ready 时 load 一次
 var sky_panorama: Texture2D
@@ -15,8 +16,10 @@ var runway_albedo: Texture2D
 var runway_normal: Texture2D
 var sat_albedo: Texture2D
 var airport_hd_tex: Texture2D
-var harbour_hd_tex: Texture2D
-var nw_hd_tex: Texture2D
+var hk_downtown_hd_tex: Texture2D
+var sz_bay_hd_tex: Texture2D
+var sz_futian_hd_tex: Texture2D
+var szx_airport_hd_tex: Texture2D
 var dem_normal_tex: Texture2D
 var water_mask_tex: Texture2D
 var urban_mask_img: Image
@@ -102,15 +105,18 @@ func _ready() -> void:
 	_build_city()
 	_build_hongkong_landmarks()
 	_build_clouds()
+	set_time_mode(0)
 
-## 飞机物理依赖此函数：优先从真实 513x513 DEM 高度场双线性插值；机场核心区严格保持 AIRPORT_Y。
+## 飞机物理依赖此函数：优先从真实 1025x1025 粤港澳大湾区 72km DEM 双线性插值；香港/深圳机场核心区严格平坦。
 func height_at(x: float, z: float) -> float:
 	if has_real_dem:
 		var half := TERRAIN_SIZE * 0.5
-		if absf(x) >= half or absf(z) >= half:
-			return -2.5
-		var fx := (x + half) / TERRAIN_SIZE * float(DEM_RES - 1)
-		var fz := (z + half) / TERRAIN_SIZE * float(DEM_RES - 1)
+		var lx := x - TERRAIN_OFFSET.x
+		var lz := z - TERRAIN_OFFSET.y
+		if absf(lx) >= half or absf(lz) >= half:
+			return -3.5
+		var fx := (lx + half) / TERRAIN_SIZE * float(DEM_RES - 1)
+		var fz := (lz + half) / TERRAIN_SIZE * float(DEM_RES - 1)
 		return _sample_grid(dem_heights, DEM_RES, fx, fz)
 	# 回退程序化地形（仅当 DEM 缺失时）
 	# 大尺度大陆起伏（约 2.6 km 波长）
@@ -277,12 +283,18 @@ func _load_assets() -> void:
 	grass_normal = load("res://assets/grass_nor.jpg")
 	runway_albedo = load("res://assets/runway_diff.jpg")
 	runway_normal = load("res://assets/runway_nor.jpg")
-	if ResourceLoader.exists("res://assets/terrain/satellite.jpg"):
+	if ResourceLoader.exists("res://assets/terrain/satellite_baked.png"):
 		sat_albedo = load("res://assets/terrain/satellite_baked.png")
-	if ResourceLoader.exists("res://assets/terrain/airport_hd.jpg"):
+	if ResourceLoader.exists("res://assets/terrain/airport_hd_baked.png"):
 		airport_hd_tex = load("res://assets/terrain/airport_hd_baked.png")
-		harbour_hd_tex = load("res://assets/terrain/harbour_hd_baked.png")
-		nw_hd_tex = load("res://assets/terrain/nw_hd_baked.png")
+	if ResourceLoader.exists("res://assets/terrain/hk_downtown_hd_baked.png"):
+		hk_downtown_hd_tex = load("res://assets/terrain/hk_downtown_hd_baked.png")
+	if ResourceLoader.exists("res://assets/terrain/sz_bay_hd_baked.png"):
+		sz_bay_hd_tex = load("res://assets/terrain/sz_bay_hd_baked.png")
+	if ResourceLoader.exists("res://assets/terrain/sz_futian_hd_baked.png"):
+		sz_futian_hd_tex = load("res://assets/terrain/sz_futian_hd_baked.png")
+	if ResourceLoader.exists("res://assets/terrain/szx_airport_hd_baked.png"):
+		szx_airport_hd_tex = load("res://assets/terrain/szx_airport_hd_baked.png")
 	if ResourceLoader.exists("res://assets/terrain/dem_normal.png"):
 		dem_normal_tex = load("res://assets/terrain/dem_normal.png")
 	if ResourceLoader.exists("res://assets/terrain/water_mask.png"):
@@ -307,10 +319,12 @@ func _mask_at(img: Image, x: float, z: float) -> float:
 	if img == null:
 		return 0.0
 	var half := TERRAIN_SIZE * 0.5
-	if absf(x) >= half or absf(z) >= half:
+	var lx := x - TERRAIN_OFFSET.x
+	var lz := z - TERRAIN_OFFSET.y
+	if absf(lx) >= half or absf(lz) >= half:
 		return 0.0
-	var ix := clampi(int((x + half) / TERRAIN_SIZE * float(img.get_width() - 1)), 0, img.get_width() - 1)
-	var iz := clampi(int((z + half) / TERRAIN_SIZE * float(img.get_height() - 1)), 0, img.get_height() - 1)
+	var ix := clampi(int((lx + half) / TERRAIN_SIZE * float(img.get_width() - 1)), 0, img.get_width() - 1)
+	var iz := clampi(int((lz + half) / TERRAIN_SIZE * float(img.get_height() - 1)), 0, img.get_height() - 1)
 	return img.get_pixel(ix, iz).r
 
 ## 沥青铺装材质：复用真实 PBR 贴图，uv1_scale 按世界米数缩放 BoxMesh 的 0..1 UV
@@ -377,8 +391,10 @@ func _build_sky() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	# 收紧阴影级联距离到 520 m：机体在跑道上的投影清晰度翻倍，同时大幅减少阴影通道提交提升 FPS
 	sun.directional_shadow_max_distance = 520.0
-	sun.shadow_bias = 0.055
-	sun.shadow_normal_bias = 0.055
+	# 消除波音 777 曲面机腹在 Forward+ 下的斜纹阴影自遮挡伪影（shadow acne）
+	sun.shadow_bias = 0.085
+	sun.shadow_normal_bias = 0.14
+	sun.directional_shadow_fade_start = 0.85
 	sun.light_cull_mask = 1   # 只照外部世界；座舱内部由 plane.gd 的座舱灯(层 2)单独打光
 	add_child(sun)
 
@@ -405,23 +421,25 @@ func _build_sky() -> void:
 
 # ================= 地形 + 碰撞高度图 + 动态海洋 =================
 func _build_terrain() -> void:
-	# 256×256 段拆成 8×8 个独立 tile（每块 32×32 段，101 m/格）：
-	# 精细度大幅提升且视锥剔除粒度更细（空中仅提交视野内 ~14 块），配合 2048² 真实 DEM 法线
-	# 与 4096² 真实卫星影像，大屿山山脊、海岸线与岛屿轮廓达到真实模拟飞行水准。
-	const SEG := 288
-	const TILES := 8
+	# 72km x 72km 粤港澳大湾区自适应分块地形（12x12 = 144 块，每块 6km）：
+	# - 陆地/海岸/机场/山脉块：40x40 段（150m/格 + 2048² 真实 DEM 法线），视锥剔除仅提交视野内 ~18 块
+	# - 纯远海块（全块高程 <= -1.0m）：自动降为 4x4 段（32 三角形），省下近半顶点开销！
+	const SEG := 480
+	const TILES := 12
 	const DETAIL_TILE := 450.0
 	var w := SEG + 1
 	var cell := TERRAIN_SIZE / float(SEG)
 	var tseg := SEG / TILES
 	var tw := tseg + 1
 	var half := TERRAIN_SIZE * 0.5
+	var min_x := TERRAIN_OFFSET.x - half
+	var min_z := TERRAIN_OFFSET.y - half
 
 	var h_data := PackedFloat32Array()
 	h_data.resize(w * w)
 	for iz in w:
 		for ix in w:
-			h_data[iz * w + ix] = height_at(-half + cell * ix, -half + cell * iz)
+			h_data[iz * w + ix] = height_at(min_x + cell * float(ix), min_z + cell * float(iz))
 
 	var mat: Material
 	var terrain_shader := load("res://shaders/terrain.gdshader") as Shader
@@ -431,16 +449,19 @@ func _build_terrain() -> void:
 		sm.set_shader_parameter("satellite_tex", sat_albedo)
 		if airport_hd_tex != null:
 			sm.set_shader_parameter("airport_hd_tex", airport_hd_tex)
-		if harbour_hd_tex != null:
-			sm.set_shader_parameter("harbour_hd_tex", harbour_hd_tex)
-		if nw_hd_tex != null:
-			sm.set_shader_parameter("nw_hd_tex", nw_hd_tex)
+		if hk_downtown_hd_tex != null:
+			sm.set_shader_parameter("hk_downtown_hd_tex", hk_downtown_hd_tex)
+		if sz_bay_hd_tex != null:
+			sm.set_shader_parameter("sz_bay_hd_tex", sz_bay_hd_tex)
+		if sz_futian_hd_tex != null:
+			sm.set_shader_parameter("sz_futian_hd_tex", sz_futian_hd_tex)
+		if szx_airport_hd_tex != null:
+			sm.set_shader_parameter("szx_airport_hd_tex", szx_airport_hd_tex)
 		sm.set_shader_parameter("dem_normal_tex", dem_normal_tex)
-		if water_mask_tex != null:
-			sm.set_shader_parameter("water_mask_tex", water_mask_tex)
 		sm.set_shader_parameter("detail_albedo", grass_albedo)
 		sm.set_shader_parameter("detail_normal", grass_normal)
 		sm.set_shader_parameter("terrain_size", TERRAIN_SIZE)
+		sm.set_shader_parameter("terrain_offset", TERRAIN_OFFSET)
 		terrain_smat = sm
 		mat = sm
 	else:
@@ -460,27 +481,37 @@ func _build_terrain() -> void:
 
 	for tz in TILES:
 		for tx in TILES:
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			var ox := tx * tseg
 			var oz := tz * tseg
+			# 检测整块是否为纯海床（全部顶点 <= -1.2m）：纯海床在水面之下，只需 4x4 极简网格！
+			var max_th := -999.0
 			for lz in tw:
+				var row_off := (oz + lz) * w + ox
 				for lx in tw:
-					var gx := ox + lx
-					var gz := oz + lz
+					var hv := h_data[row_off + lx]
+					if hv > max_th:
+						max_th = hv
+			var step_i := 10 if max_th <= -1.2 else 1
+			var sub := tseg / step_i
+			var sub_w := sub + 1
+
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for lz in sub_w:
+				for lx in sub_w:
+					var gx := ox + lx * step_i
+					var gz := oz + lz * step_i
 					var idx := gz * w + gx
-					var px := -half + cell * float(gx)
-					var pz := -half + cell * float(gz)
-					st.set_uv(Vector2((px + half) / TERRAIN_SIZE, (pz + half) / TERRAIN_SIZE))
+					var px := min_x + cell * float(gx)
+					var pz := min_z + cell * float(gz)
+					st.set_uv(Vector2(float(gx) / float(SEG), float(gz) / float(SEG)))
 					st.set_uv2(Vector2(px, pz) / DETAIL_TILE)
 					st.add_vertex(Vector3(px, h_data[idx], pz))
-			# Godot 右手系正面为顺时针（从 +Y 俯视：a(0,0)->b(1,0)->c(1,1)->d(0,1)），
-			# 此前 (a,d,c)/(a,c,b) 绕序完全反了，导致 cull_back 把整个朝上地形剔除殆尽！
-			for lz in tseg:
-				for lx in tseg:
-					var a := lz * tw + lx
+			for lz in sub:
+				for lx in sub:
+					var a := lz * sub_w + lx
 					var b := a + 1
-					var d := a + tw
+					var d := a + sub_w
 					var c := d + 1
 					st.add_index(a)
 					st.add_index(b)
@@ -492,13 +523,12 @@ func _build_terrain() -> void:
 			var tile := MeshInstance3D.new()
 			tile.mesh = st.commit()
 			tile.material_override = mat
-			# 地形自身已有 2048² 真实 DEM 法线逐像素着色，关闭地形投射阴影可为核显省下 ~5-7 ms/帧
-			# （机体仍可正常在地形与跑道上投射清晰阴影）
 			tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(tile)
 
-	# 物理引擎高度图：map_data 与网格顶点完全一致
+	# 物理引擎高度图：严格平移到 TERRAIN_OFFSET，覆盖整个 72km 粤港澳大湾区山脉与岛屿
 	var terrain_body := StaticBody3D.new()
+	terrain_body.position = Vector3(TERRAIN_OFFSET.x, 0.0, TERRAIN_OFFSET.y)
 	var terrain_col := CollisionShape3D.new()
 	var hmap := HeightMapShape3D.new()
 	hmap.map_width = w
@@ -509,14 +539,14 @@ func _build_terrain() -> void:
 	terrain_body.add_child(terrain_col)
 	add_child(terrain_body)
 
-	# 动态深蓝南海海面（y = 0.0，120 km 延伸至天际线，含海岸浅滩与浪花）
+	# 动态深蓝南海/珠江口海面（y = 0.0，220 km 延伸至天际线，覆盖全大湾区与深圳外海）
 	var water := MeshInstance3D.new()
 	var wm := PlaneMesh.new()
-	wm.size = Vector2(120000.0, 120000.0)
+	wm.size = Vector2(220000.0, 220000.0)
 	wm.subdivide_width = 24
 	wm.subdivide_depth = 24
 	water.mesh = wm
-	water.position.y = 0.0
+	water.position = Vector3(TERRAIN_OFFSET.x, 0.0, TERRAIN_OFFSET.y)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var water_shader := load("res://shaders/water.gdshader") as Shader
 	if water_shader != null:
@@ -525,6 +555,7 @@ func _build_terrain() -> void:
 		if water_mask_tex != null:
 			wmat.set_shader_parameter("water_mask_tex", water_mask_tex)
 		wmat.set_shader_parameter("terrain_size", TERRAIN_SIZE)
+		wmat.set_shader_parameter("terrain_offset", TERRAIN_OFFSET)
 		water_smat = wmat
 		water.material_override = wmat
 	else:
@@ -1041,30 +1072,13 @@ func _build_airport_details() -> void:
 		_box(Vector3(0.2, 0.6, 0.2), Vector3(34.8, AIRPORT_Y + 0.3, ez), sign_post)
 		_box(Vector3(0.2, 0.6, 0.2), Vector3(37.2, AIRPORT_Y + 0.3, ez), sign_post)
 
-	# ---- 进近灯系统 ALSF：两端各 600m 中心线灯杆阵 + 300m 横排 + 入口绿灯/末端红灯（合批）----
-	var als_white := _emissive(Color(0.95, 0.97, 1.0), 2.6)
-	var als_green := _emissive(Color(0.2, 1.0, 0.45), 2.2)
-	var als_red := _emissive(Color(1.0, 0.15, 0.12), 2.2)
+	# ---- 进近灯桥墩支撑柱（配合 808 行 ALSF-2 灯光条，清除此前重复叠加与反向绿红灯 Bug）----
 	var als_pier := _mat(Color(0.35, 0.36, 0.38), 0.9)
-	var als_w: Array[Transform3D] = []
-	var als_g: Array[Transform3D] = []
-	var als_r: Array[Transform3D] = []
 	var als_p: Array[Transform3D] = []
 	for end_sign: float in [-1.0, 1.0]:
-		for i in 10:
-			var lz := end_sign * (1352.0 + float(i) * 60.0)
-			als_w.append(Transform3D(Basis.from_scale(Vector3(4.6, 0.35, 0.35)), Vector3(0.0, AIRPORT_Y + 2.4, lz)))
-			als_p.append(Transform3D(Basis.from_scale(Vector3(0.35, 2.4, 0.35)), Vector3(0.0, AIRPORT_Y + 1.2, lz)))
-		for j in 5:
-			var lx := -9.0 + float(j) * 4.5
-			als_w.append(Transform3D(Basis.from_scale(Vector3(0.5, 0.35, 0.35)), Vector3(lx, AIRPORT_Y + 2.4, end_sign * 1600.0)))
-		for j in 6:
-			var gx2 := -12.5 + float(j) * 5.0
-			als_g.append(Transform3D(Basis.from_scale(Vector3(0.45, 0.3, 0.3)), Vector3(gx2, AIRPORT_Y + 1.1, end_sign * 1308.0)))
-			als_r.append(Transform3D(Basis.from_scale(Vector3(0.45, 0.3, 0.3)), Vector3(gx2, AIRPORT_Y + 1.1, end_sign * 1288.0)))
-	_build_multi(als_w, _unit_box(), als_white, [], false)
-	_build_multi(als_g, _unit_box(), als_green, [], false)
-	_build_multi(als_r, _unit_box(), als_red, [], false)
+		for d in 12:
+			var lz := end_sign * (1315.0 + float(d) * 30.0)
+			als_p.append(Transform3D(Basis.from_scale(Vector3(0.38, 1.2, 0.38)), Vector3(0.0, AIRPORT_Y - 0.15, lz)))
 	_build_multi(als_p, _unit_box(), als_pier, [], false)
 
 func _pmesh(mesh: Mesh, pos: Vector3, mat: Material, parent: Node3D, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
@@ -1278,16 +1292,17 @@ func _window_texture(span: int, margin: int) -> ImageTexture:
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
-# ================= 植被（与森林斑块对齐、成簇分布、避让机场与城市） =================
+# ================= 植被（自然亚热带低地林木，彻底清除高山黑点噪斑） =================
 func _build_vegetation() -> void:
-	var city_center := Vector2(2900, -2600)
+	# 真实大湾区高山坡面由高清卫星图 + 2048² DEM 法线表现最自然；
+	# 仅在机场外围低地山脚（14m < h < 120m）布置与卫星色调匹配的亚热带浓绿树丛，近景增立体感且省顶点！
 	var centers: Array[Vector2] = []
-	for i in 520:
-		var p := Vector2(rng.randf_range(-11500, 11500), rng.randf_range(-11500, 11500))
-		if p.length() < 1800.0:
+	for i in 260:
+		var p := Vector2(rng.randf_range(-10000.0, 12000.0), rng.randf_range(-26000.0, 6000.0))
+		if p.x > -3700.0 and p.x < 1450.0 and absf(p.y) < 2800.0:
 			continue
 		var h := height_at(p.x, p.y)
-		if h < 18.0 or h > 560.0:
+		if h < 14.0 or h > 115.0:
 			continue
 		if has_real_dem and forest_mask_img != null:
 			if _mask_at(forest_mask_img, p.x, p.y) < 0.5:
@@ -1298,65 +1313,48 @@ func _build_vegetation() -> void:
 
 	var trunks: Array[Transform3D] = []
 	var trunk_cols: Array[Color] = []
-	var conifers: Array[Transform3D] = []
-	var conifer_cols: Array[Color] = []
 	var broads: Array[Transform3D] = []
 	var broads_cols: Array[Color] = []
 
 	for c in centers:
-		# 每片林斑内种成"实心"树团：半径 120 m 的圆盘内密集 40~75 棵，
-		# 远处看是连续深绿林地，而不是撒胡椒面一样的白色噪点。
-		var count := int(rng.randf_range(28, 54))
+		var count := int(rng.randf_range(18, 34))
 		for j in count:
 			var ang := rng.randf_range(0, TAU)
-			var rad := 125.0 * sqrt(rng.randf())
+			var rad := 95.0 * sqrt(rng.randf())
 			var x := c.x + cos(ang) * rad
 			var z := c.y + sin(ang) * rad
-			var p := Vector2(x, z)
-			if p.length() < 1450.0 or (p - city_center).length() < 1400.0:
+			if x > -3600.0 and x < 1400.0 and absf(z) < 2700.0:
 				continue
 			var h := height_at(x, z)
-			if h < 8.0 or h > 460.0:
+			if h < 12.0 or h > 125.0:
 				continue
-			var s := rng.randf_range(0.9, 2.1)
+			var s := rng.randf_range(0.75, 1.55)
 			var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(s, s, s))
-			# 注意：MultiMesh 实例颜色直接进 shader 作为线性值使用（不做 sRGB 转换），
-			# 所以深色针叶林需要比"屏幕看到的颜色"小得多（0.02~0.06 量级），否则树叶发白像塑料。
 			trunks.append(Transform3D(basis, Vector3(x, h - 0.5, z)))
-			trunk_cols.append(Color(0.070 + rng.randf() * 0.022, 0.045 + rng.randf() * 0.015, 0.025))
-			if rng.randf() < 0.38:
-				conifers.append(Transform3D(basis, Vector3(x, h - 0.5 + 9.5 * s, z)))
-				var g := 0.78 + rng.randf() * 0.36
-				conifer_cols.append(Color(0.022 * g, 0.056 * g, 0.020 * g))
-			else:
-				broads.append(Transform3D(basis, Vector3(x, h - 0.5 + 10.5 * s, z)))
-				var g2 := 0.80 + rng.randf() * 0.34
-				broads_cols.append(Color(0.032 * g2, 0.072 * g2, 0.024 * g2))
+			trunk_cols.append(Color(0.11 + rng.randf() * 0.03, 0.08 + rng.randf() * 0.02, 0.05))
+			broads.append(Transform3D(basis, Vector3(x, h - 0.5 + 8.5 * s, z)))
+			# 自然亚热带橄榄翠绿（匹配香港大屿山真实航拍树冠，不再发黑成脏点！）
+			var g2 := 0.84 + rng.randf() * 0.30
+			broads_cols.append(Color(0.085 * g2, 0.145 * g2, 0.060 * g2))
 
-	var tint_mat := _mat(Color.WHITE, 1.0)
+	var tint_mat := _mat(Color.WHITE, 0.96)
 	tint_mat.vertex_color_use_as_albedo = true
 
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.bottom_radius = 0.6
-	trunk_mesh.top_radius = 0.42
-	trunk_mesh.height = 9.0
+	trunk_mesh.bottom_radius = 0.55
+	trunk_mesh.top_radius = 0.38
+	trunk_mesh.height = 7.5
 	trunk_mesh.radial_segments = 4
-	# 植被不参与阴影贴图：飞行高度下树影不可辨，省下整片森林的 shadow pass 提交
-	_build_multi(trunks, trunk_mesh, tint_mat, trunk_cols, false, 1000.0, 1750.0)
-
-	var conifer_mesh := CylinderMesh.new()
-	conifer_mesh.bottom_radius = 5.2
-	conifer_mesh.top_radius = 0.0
-	conifer_mesh.height = 20.0
-	conifer_mesh.radial_segments = 4
-	_build_multi(conifers, conifer_mesh, tint_mat, conifer_cols, false, 1000.0, 1750.0)
+	if trunks.size() > 0:
+		_build_multi(trunks, trunk_mesh, tint_mat, trunk_cols, false, 1200.0, 1450.0)
 
 	var broad_mesh := SphereMesh.new()
-	broad_mesh.radius = 8.0
-	broad_mesh.height = 10.5
-	broad_mesh.radial_segments = 4
-	broad_mesh.rings = 2
-	_build_multi(broads, broad_mesh, tint_mat, broads_cols, false, 1000.0, 1750.0)
+	broad_mesh.radius = 7.2
+	broad_mesh.height = 8.6
+	broad_mesh.radial_segments = 5
+	broad_mesh.rings = 3
+	if broads.size() > 0:
+		_build_multi(broads, broad_mesh, tint_mat, broads_cols, false, 1200.0, 1550.0)
 
 # ================= 城市 =================
 ## 立面贴图：中性墙色 + 暗玻璃窗 + 楼层带，实例颜色决定建筑实际色调。
@@ -1449,10 +1447,18 @@ func _tree_mesh() -> CylinderMesh:
 	return m
 
 func _build_city() -> void:
-	# 在真实香港卫星地景下：仅在真实低洼陆地（东涌 / 沿海平地）上按真实地形高度放置建筑，
-	# 不铺设会漂浮在海面上的巨型方形水泥底板，让 3D 城市与 4K 卫星图无缝融合。
+	# 真实粤港澳大湾区 72km 地景：优先加载真实 OpenStreetMap 20,000+ 栋香港+深圳建筑 + 标志性地标 + 深圳宝安机场 ZGSZ！
 	if has_real_dem:
-		_build_coastal_buildings()
+		if FileAccess.file_exists(WorldGBA.BUILDINGS_BIN):
+			WorldGBA.build_all(self)
+		else:
+			_build_coastal_buildings()
+			WorldGBA.build_vhhh_real_terminals(self)
+			WorldGBA.build_hk_bridges(self)
+			WorldGBA.build_hk_victoria_harbour(self)
+			WorldGBA.build_kwai_chung_port(self)
+			WorldGBA.build_sz_bridge_and_skyline(self)
+			WorldGBA.build_szx_airport(self)
 		return
 	const CX := 2900.0
 	const CZ := -2600.0
@@ -1962,7 +1968,7 @@ func _build_hongkong_landmarks() -> void:
 	cab_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bnode.add_child(cab_inst)
 
-	# 2. 珠江口航道集装箱巨轮与白色航迹（仅在纯深海区域生成，避开陆地与机场）
+	# 2. 珠江口 / 维多利亚港西口 / 深圳湾航道集装箱巨轮与白色航迹（仅纯深海区生成）
 	var ship_specs := [
 		[Vector2(-3800.0, -3200.0), 0.35, 195.0],
 		[Vector2(-4800.0,  1100.0), -0.20, 230.0],
@@ -1970,7 +1976,10 @@ func _build_hongkong_landmarks() -> void:
 		[Vector2(-5600.0, -1800.0), 2.90, 210.0],
 		[Vector2(-3100.0,  3800.0), 0.15, 180.0],
 		[Vector2(-1200.0, -6800.0), 1.15, 220.0],
-		[Vector2(-6800.0,  3600.0), -0.45, 175.0],
+		[Vector2( 6200.0, -21400.0), 1.25, 215.0],   # 维多利亚港西航道货轮
+		[Vector2( 8150.0, -23400.0), 1.40, 125.0],   # 维多利亚港中环-尖沙咀渡轮/邮轮
+		[Vector2(-14800.0, -6200.0), 0.15, 205.0],   # 深圳湾外海货轮
+		[Vector2(-29500.0,  2800.0), -0.30, 225.0],  # 珠江口深圳机场西航道货轮
 	]
 	var hull_mat := _mat(Color(0.14, 0.17, 0.22), 0.65, 0.25)
 	var hull_red := _mat(Color(0.56, 0.14, 0.11), 0.70, 0.15)
@@ -2033,22 +2042,23 @@ func _build_clouds() -> void:
 	quad.size = Vector2(1.0, 1.0)
 	var trans: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	for ci in 38:
+	for ci in 52:
 		var ang := rng.randf_range(0.0, TAU)
-		var dist := rng.randf_range(2200.0, 13800.0)
-		var cx := cos(ang) * dist
-		var cz := sin(ang) * dist
-		var cy := rng.randf_range(980.0, 2250.0)
-		var puffs := rng.randi_range(4, 7)
+		var dist := rng.randf_range(4500.0, 32000.0)
+		var cx := TERRAIN_OFFSET.x * 0.65 + cos(ang) * dist
+		var cz := TERRAIN_OFFSET.y * 0.65 + sin(ang) * dist
+		# 保持云底在 1850~3350 m，绝不和 600m 摩天楼顶混在一起或遮挡低空机场
+		var cy := rng.randf_range(1850.0, 3350.0)
+		var puffs := rng.randi_range(4, 6)
 		for p in puffs:
-			var px := cx + rng.randf_range(-480.0, 480.0)
-			var pz := cz + rng.randf_range(-480.0, 480.0)
-			var py := cy + rng.randf_range(-55.0, 130.0)
-			var sx := rng.randf_range(560.0, 1180.0)
-			var sy := sx * rng.randf_range(0.34, 0.52)
+			var px := cx + rng.randf_range(-520.0, 520.0)
+			var pz := cz + rng.randf_range(-520.0, 520.0)
+			var py := cy + rng.randf_range(-65.0, 145.0)
+			var sx := rng.randf_range(640.0, 1280.0)
+			var sy := sx * rng.randf_range(0.30, 0.46)
 			trans.append(Transform3D(Basis.from_scale(Vector3(sx, sy, 1.0)), Vector3(px, py, pz)))
-			var top_lit := clampf((py - cy + 60.0) / 210.0, 0.0, 1.0)
-			var c := Color(0.84, 0.87, 0.92).lerp(Color(1.0, 0.99, 0.97), top_lit)
+			var top_lit := clampf((py - cy + 65.0) / 210.0, 0.0, 1.0)
+			var c := Color(0.86, 0.89, 0.94).lerp(Color(1.0, 0.99, 0.97), top_lit)
 			cols.append(c)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -2121,22 +2131,22 @@ func set_time_mode(mode: int) -> void:
 			cloud_bot = Color(0.48, 0.48, 0.60)
 			water_sky = Color(0.56, 0.54, 0.68)
 			fog_col = Color(0.74, 0.60, 0.56)
-		2:  # 暮色微光 Blue-Hour Dusk
+		2:  # 暮色微光 Blue-Hour Dusk（深邃蓝调维港海水反光 + 城市万家灯火）
 			sun_rot = Vector3(-5.0, 38.0, 0.0)
-			sun_col = Color(0.96, 0.52, 0.34)
-			sun_e = 0.48
-			fill_col = Color(0.28, 0.42, 0.72)
-			fill_e = 0.28
-			bounce_col = Color(0.26, 0.30, 0.42)
-			bounce_e = 0.16
-			amb_e = 0.36
-			sky_e = 0.34
-			haze_col = Color(0.20, 0.28, 0.44)
-			sun_haze = Color(0.88, 0.48, 0.32)
-			cloud_top = Color(0.68, 0.52, 0.48)
-			cloud_bot = Color(0.22, 0.26, 0.38)
-			water_sky = Color(0.26, 0.34, 0.52)
-			fog_col = Color(0.24, 0.30, 0.44)
+			sun_col = Color(0.96, 0.54, 0.36)
+			sun_e = 0.52
+			fill_col = Color(0.32, 0.48, 0.78)
+			fill_e = 0.34
+			bounce_col = Color(0.28, 0.34, 0.48)
+			bounce_e = 0.20
+			amb_e = 0.44
+			sky_e = 0.40
+			haze_col = Color(0.22, 0.32, 0.50)
+			sun_haze = Color(0.88, 0.50, 0.34)
+			cloud_top = Color(0.72, 0.55, 0.50)
+			cloud_bot = Color(0.24, 0.30, 0.44)
+			water_sky = Color(0.30, 0.44, 0.68)
+			fog_col = Color(0.26, 0.34, 0.50)
 	sun_light.rotation_degrees = sun_rot
 	sun_light.light_color = sun_col
 	sun_light.light_energy = sun_e
@@ -2154,6 +2164,7 @@ func set_time_mode(mode: int) -> void:
 		terrain_smat.set_shader_parameter("sun_dir", sdir)
 		terrain_smat.set_shader_parameter("haze_color", haze_col)
 		terrain_smat.set_shader_parameter("sun_haze_color", sun_haze)
+		terrain_smat.set_shader_parameter("city_night_glow", [0.0, 0.42, 1.0][time_mode])
 	if water_smat != null:
 		water_smat.set_shader_parameter("sun_dir", sdir)
 		water_smat.set_shader_parameter("haze_color", haze_col)
@@ -2163,8 +2174,8 @@ func set_time_mode(mode: int) -> void:
 		cloud_smat.set_shader_parameter("sun_top_color", cloud_top)
 		cloud_smat.set_shader_parameter("shade_bot_color", cloud_bot)
 		cloud_smat.set_shader_parameter("haze_color", haze_col)
-	# 建筑亮窗：白天熄灭 / 日落渐亮 / 暮色全亮
-	var win_e: float = [0.0, 0.55, 1.15][mode]
+	# 修复此前按原始 mode 索引数组在 N 键循环到 mode=3 时越界崩溃的 Bug（改用取模后的 time_mode！）
+	var win_e: float = [0.0, 0.65, 1.35][time_mode]
 	for fm in _facade_mats:
 		if is_instance_valid(fm):
 			fm.emission_energy_multiplier = win_e
