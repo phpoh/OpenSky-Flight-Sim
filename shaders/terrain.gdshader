@@ -92,7 +92,7 @@ void fragment() {
 
 	vec2 uv_fine = v_world_pos.xz / 14.0;
 	vec3 det_fine = vec3(0.34);
-	if (cam_dist < 900.0 * detail_dist_scale) {
+	if (cam_dist < 460.0 * detail_dist_scale) {
 		det_fine = texture(detail_albedo, uv_fine).rgb;
 	}
 	float lum_fine = dot(det_fine, vec3(0.299, 0.587, 0.114));
@@ -117,15 +117,14 @@ void fragment() {
 	float valley_ao = mix(0.90, 1.04, smoothstep(0.0, 420.0, v_world_pos.y));
 	col *= valley_ao;
 
-	// Combine DEM normal + close micro-normal + zero-fetch photographic Sobel/derivative micro-relief
+	// Combine DEM normal + close micro-normal + zero-fetch photographic micro-relief
 	vec3 dn_fine_raw = vec3(0.5, 0.5, 1.0);
-	if (cam_dist < 900.0 * detail_dist_scale) {
+	if (cam_dist < 460.0 * detail_dist_scale) {
 		dn_fine_raw = texture(detail_normal, uv_fine).rgb;
 	}
 	vec3 dn_fine = dn_fine_raw * 2.0 - 1.0;
 	vec3 pert = (dn_fine * close_grass * 0.52) * 0.45;
-	// Close-range photographic micro-relief (0 extra texture taps!) gives roads, concrete aprons & coastal ridges tactile sunlit depth
-	float relief_w = (1.0 - smoothstep(300.0, 2400.0, cam_dist)) * (1.0 - wmask) * (1.0 - simple_ground);
+	float relief_w = (1.0 - smoothstep(260.0, 1600.0, cam_dist)) * (1.0 - wmask) * (1.0 - simple_ground);
 	float gx = clamp(dFdx(sat_lum) * 3.8, -0.35, 0.35);
 	float gz = clamp(dFdy(sat_lum) * 3.8, -0.35, 0.35);
 	vec3 final_world_n = normalize(vec3(world_n.x + pert.x - gx * relief_w * 0.34, world_n.y, world_n.z + pert.y - gz * relief_w * 0.34));

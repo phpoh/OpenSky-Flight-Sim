@@ -402,7 +402,7 @@ static func build_osm_buildings(w: FlightWorld) -> void:
 	# Tier 1 (天际线高楼 >=58m): 4600m 网格分块，30km 超远视距（起飞就能眺望维港/深圳天际线！）
 	for tier in 2:
 		var csize := 2400.0 if tier == 0 else 4600.0
-		var vrange := 9500.0 if tier == 0 else 30000.0
+		var vrange := 7200.0 if tier == 0 else 26000.0
 		for arch in 4:
 			var b := tier * 4 + arch
 			if trans_g[b].size() > 0:

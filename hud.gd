@@ -416,7 +416,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 # ---------- 自适应质量调节器（零重分配卡顿：严禁飞行中动态缩放渲染分辨率！） ----------
 const GOV_DETAIL := [1.0, 0.72, 0.48, 0.30, 0.20, 0.14]
 const GOV_RANGE := [1.0, 0.94, 0.86, 0.78, 0.70, 0.62]
-const GOV_SHADOW := [520.0, 460.0, 380.0, 300.0, 220.0, 180.0]
+const GOV_SHADOW := [135.0, 125.0, 115.0, 105.0, 95.0, 85.0]
 const GOV_SIMPLE := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const GOV_RES := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]  # 锁定 1.0 原生分辨率：彻底杜绝起飞/飞行中 Vulkan 帧缓冲重分配掉帧抖动！
 var _gov_level := 0

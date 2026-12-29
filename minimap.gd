@@ -291,9 +291,9 @@ func _process(delta: float) -> void:
 		if _trail.size() > 160:
 			_trail.remove_at(0)
 
-	# 15 Hz 流畅重绘（丝滑旋转且零座舱帧率影响）
+	# 10 Hz 流畅重绘（丝滑旋转且零帧率负担）
 	_redraw_t += delta
-	if _redraw_t >= 0.066:
+	if _redraw_t >= 0.10:
 		_redraw_t = 0.0
 		_update_region_banner(wp)
 		_canvas.queue_redraw()

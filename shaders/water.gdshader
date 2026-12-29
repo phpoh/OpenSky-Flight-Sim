@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_schlick_ggx;
 
 uniform sampler2D water_mask_tex : filter_linear_mipmap, repeat_disable;
 uniform float terrain_size = 72000.0;
@@ -21,19 +21,17 @@ void vertex() {
 }
 
 vec2 wave_grad(vec2 p, float t, float cam_dist) {
+	if (cam_dist > 22000.0) {
+		return vec2(0.0);
+	}
 	vec2 g = vec2(0.0);
 	float s1 = dot(p, vec2(0.016, 0.011)) + t * 0.50;
 	g += vec2(0.016, 0.011) * cos(s1) * 1.45;
 	float s2 = dot(p, vec2(-0.012, 0.021)) + t * 0.44;
 	g += vec2(-0.012, 0.021) * cos(s2) * 1.18;
-	float mid_a = 1.0 / (1.0 + cam_dist * 0.00022);
+	float mid_a = 1.0 / (1.0 + cam_dist * 0.00028);
 	float a1 = dot(p, vec2(0.052, 0.031)) + t * 1.02;
-	g += vec2(0.052, 0.031) * cos(a1) * 0.60 * mid_a;
-	float a2 = dot(p, vec2(-0.040, 0.064)) + t * 0.84;
-	g += vec2(-0.040, 0.064) * cos(a2) * 0.48 * mid_a;
-	float fine_a = 1.0 / (1.0 + cam_dist * 0.00070);
-	float a3 = dot(p, vec2(0.18, -0.14)) - t * 1.75;
-	g += vec2(0.18, -0.14) * cos(a3) * 0.22 * fine_a;
+	g += vec2(0.052, 0.031) * cos(a1) * 0.65 * mid_a;
 	return g;
 }
 

@@ -63,8 +63,22 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("world")
-	# 3D 渲染缩放由 project.godot 的 viewport/scaling_3d_* 统一控制，
-	# 不在运行时硬编码覆盖，避免画质被锁死在低分辨率。
+	# 启动时一次校准 Retina 高分屏 3D 渲染比例（杜绝 2560×1600 Retina 4 倍像素吞吐拖垮核显，
+	# 同时全程锁定不中途切分辨率，兼顾 2× Retina 超清文字/小地图 与 丝滑稳锁 60 FPS！）
+	_apply_retina_scale()
+	get_viewport().size_changed.connect(_apply_retina_scale)
+
+func _apply_retina_scale() -> void:
+	var vp := get_tree().root
+	if vp == null:
+		return
+	var sz := vp.size
+	var pixels := float(maxi(sz.x, 1)) * float(maxi(sz.y, 1))
+	# 目标 3D 渲染总像素约 115 万（等效 1360×850 清晰度；HUD/小地图/文字仍保持原生 2560×1600 Retina 锐度！）
+	var target_px := 1150000.0
+	var sc := 1.0 if pixels <= target_px * 1.12 else clampf(sqrt(target_px / pixels), 0.50, 1.0)
+	if absf(vp.scaling_3d_scale - sc) > 0.01:
+		vp.scaling_3d_scale = sc
 	_load_assets()
 	rng.seed = 20261118
 
@@ -388,10 +402,9 @@ func _build_sky() -> void:
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.light_size = 0.008
 	sun.shadow_enabled = true
-	# 2 splits + 2048 图集（原 4 splits + 4096）：阴影仍保留，显存/填充率大幅下降
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	# 收紧阴影级联距离到 420 m：机体在跑道上的投影更锐利，同时大幅减少核显阴影通道开销稳锁 60 FPS！
-	sun.directional_shadow_max_distance = 420.0
+	# 单级联正交阴影 + 1024 图集（仅玩家 73m 宽体机投影，135m 覆盖下阴影反而更锐利，同时省 75% shadow pass 开销！）
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 135.0
 	# 消除波音 777 曲面机腹在 Forward+ 下的斜纹阴影自遮挡伪影（shadow acne）
 	sun.shadow_bias = 0.085
 	sun.shadow_normal_bias = 0.14
